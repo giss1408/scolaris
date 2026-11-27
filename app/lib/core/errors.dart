@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:dio/dio.dart';
+
+import 'net_error.dart';
 
 /// A server answer of the form {"detail": "code"} (or an auth/network failure) turned into something a person can read.
 class AppError implements Exception {
@@ -22,7 +22,7 @@ AppError mapError(Object error) {
     final data = error.response?.data;
     final status = error.response?.statusCode;
     if (data is Map && data['detail'] is String) return AppError(data['detail'] as String, status: status, message: data['message'] as String?);
-    if (error.type == DioExceptionType.connectionError || error.error is SocketException) return AppError('offline', status: status);
+    if (error.type == DioExceptionType.connectionError || isSocketError(error.error)) return AppError('offline', status: status);
     if (error.type == DioExceptionType.connectionTimeout || error.type == DioExceptionType.receiveTimeout || error.type == DioExceptionType.sendTimeout) {
       return AppError('timeout', status: status);
     }
