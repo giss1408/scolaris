@@ -20,6 +20,10 @@ http://scolaris.localhost {
 			uri strip_prefix /auth
 			reverse_proxy auth-web:8000 {
 				header_up Host auth-api.localhost
+				# The server drops a connection idle for 5 s: drop it first, or a request sent at that moment is lost (502).
+				transport http {
+					keepalive 4s
+				}
 			}
 		}
 		@auth path /auth /auth/*
@@ -33,6 +37,10 @@ http://scolaris.localhost {
 			uri strip_prefix /api
 			reverse_proxy scolaris-web:8000 {
 				header_up Host scolaris-api.localhost
+				# The server drops a connection idle for 5 s: drop it first, or a request sent at that moment is lost (502).
+				transport http {
+					keepalive 4s
+				}
 			}
 		}
 		@other_api path /api /api/*
