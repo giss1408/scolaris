@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/errors.dart';
+import '../../core/image_type.dart';
 import '../../core/providers.dart';
 import '../../core/repo.dart';
 import '../../core/school_logo.dart';
@@ -13,16 +14,15 @@ import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 
-/// Picks an image from the phone. Injectable so tests do not open the gallery.
+/// Picks an image from the device. Injectable so tests do not open the gallery.
 typedef ImagePick = Future<({Uint8List bytes, String contentType})?> Function();
 
 Future<({Uint8List bytes, String contentType})?> pickFromGallery() async {
-  // resized on the phone: a logo does not need more, and it keeps the upload small (the server accepts 512 KB at most)
+  // resized on the device: a logo does not need more, and it keeps the upload small (the server accepts 512 KB at most)
   final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 512, maxHeight: 512, imageQuality: 90);
   if (f == null) return null;
   final bytes = await f.readAsBytes();
-  final lower = f.path.toLowerCase();
-  return (bytes: bytes, contentType: lower.endsWith('.png') ? 'image/png' : 'image/jpeg');
+  return (bytes: bytes, contentType: imageContentType(bytes));
 }
 
 final imagePickerProvider = Provider<ImagePick>((_) => pickFromGallery);
