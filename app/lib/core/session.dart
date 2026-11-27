@@ -2,40 +2,14 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'config.dart';
 import 'errors.dart';
 import 'models.dart';
+import 'token_store.dart';
+import 'token_store_factory.dart';
 
-/// Only the refresh token is stored on the phone (secure storage); the short access token lives in memory.
-abstract class TokenStore {
-  Future<String?> read();
-  Future<void> write(String refresh);
-  Future<void> clear();
-}
-
-class SecureTokenStore implements TokenStore {
-  const SecureTokenStore();
-  static const _key = 'refresh_token';
-  static const _s = FlutterSecureStorage();
-  @override
-  Future<String?> read() => _s.read(key: _key);
-  @override
-  Future<void> write(String refresh) => _s.write(key: _key, value: refresh);
-  @override
-  Future<void> clear() => _s.delete(key: _key);
-}
-
-class MemoryTokenStore implements TokenStore {
-  String? value;
-  @override
-  Future<String?> read() async => value;
-  @override
-  Future<void> write(String refresh) async => value = refresh;
-  @override
-  Future<void> clear() async => value = null;
-}
+export 'token_store.dart';
 
 /// The platform auth service: the one place people sign in (phone + password). Throws raw DioExceptions, callers map them.
 class AuthService {
@@ -95,7 +69,7 @@ class SessionState {
   final String? notice;
 }
 
-final tokenStoreProvider = Provider<TokenStore>((_) => const SecureTokenStore());
+final tokenStoreProvider = Provider<TokenStore>((_) => createTokenStore());
 final authDioProvider = Provider<Dio>((_) => Dio(BaseOptions(baseUrl: Config.authBase, connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 15))));
 final authServiceProvider = Provider<AuthService>((ref) => AuthService(ref.watch(authDioProvider)));
 final apiDioProvider = Provider<Dio>((ref) {
