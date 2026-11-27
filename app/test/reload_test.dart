@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:scolaris/app.dart';
 import 'package:scolaris/core/pending_location.dart';
 import 'package:scolaris/core/repo.dart';
@@ -58,6 +59,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ShellPage), findsOneWidget);
     expect(find.byType(ClassesPage), findsNothing);
+  });
+
+  testWidgets('a page opened from another shows its own address, so a reload can return to it', (tester) async {
+    await bootAt(tester, '/');
+    final router = GoRouter.of(tester.element(find.byType(ShellPage)));
+    router.push('/classes');
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/classes');
   });
 
   testWidgets('a typed address with a wrong id goes home', (tester) async {

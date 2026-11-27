@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 abstract final class Space {
@@ -21,7 +22,9 @@ abstract final class Palette {
   static const danger = Color(0xFFB91C1C);
 }
 
-ThemeData buildTheme() {
+/// [fontFamily]: in a browser every text style must name the bundled font. Without a name Material asks for the system's own font (Apple's
+/// on a Mac), which the browser does not have, and Flutter then fetches a replacement from Google's servers. Phones keep their system font.
+ThemeData buildTheme({String? fontFamily = kIsWeb ? 'Roboto' : null}) {
   final scheme = ColorScheme.fromSeed(seedColor: Palette.accent, brightness: Brightness.light).copyWith(
     primary: Palette.accent,
     onPrimary: Colors.white,
@@ -31,7 +34,7 @@ ThemeData buildTheme() {
     outline: Palette.line,
     outlineVariant: Palette.line,
   );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+  final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: fontFamily);
   final text = base.textTheme
       .apply(bodyColor: Palette.ink, displayColor: Palette.ink)
       .copyWith(
@@ -45,7 +48,9 @@ ThemeData buildTheme() {
         titleLarge: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Palette.ink),
         headlineSmall: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Palette.ink),
         headlineMedium: const TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: Palette.ink),
-      );
+      )
+      // the styles above replace the theme's own, family included
+      .apply(fontFamily: fontFamily);
   final border = OutlineInputBorder(borderRadius: BorderRadius.circular(Radii.md), borderSide: const BorderSide(color: Palette.line));
   return base.copyWith(
     scaffoldBackgroundColor: Palette.page,
@@ -69,16 +74,16 @@ ThemeData buildTheme() {
       contentPadding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: 14),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)), textStyle: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.w600)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), side: const BorderSide(color: Palette.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), side: const BorderSide(color: Palette.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md)), textStyle: TextStyle(fontFamily: fontFamily, fontSize: 16, fontWeight: FontWeight.w600)),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Palette.surface,
       indicatorColor: Palette.accent.withOpacity(0.12),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontSize: 12, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? Palette.accent : Palette.body)),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? Palette.accent : Palette.body)),
     ),
     chipTheme: base.chipTheme.copyWith(side: const BorderSide(color: Palette.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill))),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

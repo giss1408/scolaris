@@ -163,7 +163,7 @@ abstract final class S {
   static const markPresent = 'Présent';
   static const late_ = 'Retard';
   static const saveRoll = "Enregistrer l'appel";
-  static String periodLabel(int p) => p == 0 ? 'Année' : (p == 1 ? '1er trimestre' : '$p\u1d49 trimestre');
+  static String periodLabel(int p) => p == 0 ? 'Année' : (p == 1 ? '1er trimestre' : '${p}e trimestre');
   static String kindEval(String k) => switch (k) { 'devoir' => 'Devoir', 'interrogation' => 'Interrogation', 'composition' => 'Composition', _ => k };
   static String honourLabel(String h) => switch (h) { 'felicitations' => 'Félicitations', 'encouragements' => 'Encouragements', 'tableau_honneur' => "Tableau d'honneur", _ => h };
 

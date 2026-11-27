@@ -42,6 +42,9 @@ bool _hasBadId(String path) {
 
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = _SessionListenable(ref);
+  // In a browser a page opened on top of another must show its own address: a reload returns to it, and the browser's back button
+  // closes it instead of leaving the site. (Phones have no address bar.)
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   return GoRouter(
     refreshListenable: listenable,
     initialLocation: '/',
