@@ -108,6 +108,12 @@ class SessionController extends Notifier<SessionState> {
   String? _role;
   Future<bool>? _renewing;
 
+  /// Why the last renewal failed without ending the session (network, server).
+  AppError? _renewTrouble;
+
+  /// Failures that say nothing about the sign-in itself: it is kept for the next try.
+  static const _passing = {'offline', 'timeout', 'server'};
+
   String? get access => _access;
 
   @override
@@ -121,7 +127,11 @@ class SessionController extends Notifier<SessionState> {
     final stored = await _store.read();
     if (stored == null) return _signedOut();
     _refresh = stored;
-    if (!await renew()) return _signedOut();
+    if (!await renew()) {
+      // Still loading: the sign-in was not refused, the server could not be asked. Keep it for the next start or reload.
+      if (state.status == SessionStatus.loading) state = SessionState(SessionStatus.signedOut, notice: userMessage(_renewTrouble ?? AppError('unknown')));
+      return;
+    }
     await _openProfile();
   }
 
@@ -165,7 +175,10 @@ class SessionController extends Notifier<SessionState> {
       return true;
     } catch (e) {
       final err = mapError(e);
-      if (err.code == 'offline' || err.code == 'timeout' || err.code == 'server') return false; // keep the session: the network is down, not the login
+      if (_passing.contains(err.code)) {
+        _renewTrouble = err; // keep the session: the network is down, not the login
+        return false;
+      }
       _signedOut(notice: 'Votre session a expiré. Connectez-vous à nouveau.');
       return false;
     }
@@ -192,7 +205,11 @@ class SessionController extends Notifier<SessionState> {
       state = SessionState(SessionStatus.signedIn, me: Me.fromJson(r.data!));
     } catch (e) {
       final err = mapError(e);
-      await _clear();
+      if (_passing.contains(err.code)) {
+        _access = null;
+      } else {
+        await _clear();
+      }
       state = SessionState(SessionStatus.signedOut, notice: err.code == 'school_blocked' ? (err.message ?? userMessage(err)) : userMessage(err));
       if (state.notice != null && err.code == 'offline') return;
       throw err;

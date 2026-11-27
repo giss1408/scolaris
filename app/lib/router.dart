@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/logo.dart';
+import 'core/pending_location.dart';
 import 'core/session.dart';
 import 'features/admin/admin_pages.dart';
 import 'features/auth/login_page.dart';
@@ -31,15 +32,29 @@ class _SessionListenable extends ChangeNotifier {
   }
 }
 
+/// Every address with a record number in it: a number typed wrong would crash the page that reads it.
+final _numbered = RegExp(r'^/(?:students|receipt|classes|grades/class|grades/evaluation|grades/report|admin/schools|parent/child|parent/report)/([^/]+)');
+
+bool _hasBadId(String path) {
+  final id = _numbered.firstMatch(path)?.group(1);
+  return id != null && id != 'new' && int.tryParse(id) == null;
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final listenable = _SessionListenable(ref);
   return GoRouter(
     refreshListenable: listenable,
     initialLocation: '/',
+    onException: (context, state, router) => router.go('/'),
     redirect: (context, state) {
+      if (_hasBadId(state.uri.path)) return '/';
       final status = ref.read(sessionProvider).status;
       final atLogin = state.matchedLocation == '/login';
-      if (status == SessionStatus.loading) return state.matchedLocation == '/splash' ? null : '/splash';
+      if (status == SessionStatus.loading) {
+        if (state.matchedLocation == '/splash') return null;
+        ref.read(pendingLocationProvider).remember(state.uri.toString());
+        return '/splash';
+      }
       if (status == SessionStatus.signedOut) return atLogin ? null : '/login';
       // signed in: parents have their own space, staff theirs
       final s = ref.read(sessionProvider);
