@@ -6,6 +6,7 @@ import 'core/pending_location.dart';
 import 'core/session.dart';
 import 'core/strings.dart';
 import 'core/theme.dart';
+import 'core/web_frame.dart';
 import 'router.dart';
 
 class ScolarisApp extends ConsumerWidget {
@@ -25,6 +26,7 @@ class ScolarisApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => WebFrame(child: child!),
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate],
