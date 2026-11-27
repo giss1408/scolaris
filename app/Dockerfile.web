@@ -1,0 +1,20 @@
+# syntax=docker/dockerfile:1
+# The Scolaris web app: built with the same Flutter version as the phone apps, served as static files. Nothing else runs in it.
+FROM ghcr.io/cirruslabs/flutter:3.24.2@sha256:fc9e2fe81c890ef8118017e6d99e0d100a5282601a4a011a8e772b0011835e97 AS build
+WORKDIR /src
+COPY pubspec.yaml pubspec.lock ./
+RUN flutter pub get
+COPY . .
+RUN bash tool/build_web.sh
+
+# The same pinned image as the shared proxy (platform/infra/compose.yaml).
+FROM caddy:2.8-alpine@sha256:af32e97399febea808609119bb21544d0265c58a02836576e32a2d082c262c17
+# The copy drops the binary's file capability: a binary that has one cannot start when all capabilities are dropped. Port 8080 needs none.
+RUN cp /usr/bin/caddy /usr/local/bin/site-server
+COPY Caddyfile.web /etc/site/Caddyfile
+COPY --from=build /src/build/web /srv
+ENV XDG_CONFIG_HOME=/tmp XDG_DATA_HOME=/tmp
+USER 10001:10001
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=10s CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
+CMD ["site-server", "run", "--config", "/etc/site/Caddyfile", "--adapter", "caddyfile"]

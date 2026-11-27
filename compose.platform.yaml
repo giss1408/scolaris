@@ -1,4 +1,4 @@
-# scolaris on the shared platform. Postgres/Redis/Caddy come from platform/infra; this file runs only the app.
+# scolaris on the shared platform. Postgres/Redis/Caddy come from platform/infra; this file runs only the app (API and web).
 name: scolaris
 
 services:
@@ -19,6 +19,23 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     pids_limit: 200
+
+  # The app in a browser: static files only, no secrets. The shared Caddy sends everything that is not API or sign-in here (deploy/web.caddy).
+  site:
+    build:
+      context: ./app
+      dockerfile: Dockerfile.web
+    image: scolaris-site:local
+    container_name: scolaris-site
+    restart: unless-stopped
+    networks: [infra_net]
+    mem_limit: 64m
+    cpus: 0.5
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 100
 
 networks:
   infra_net:

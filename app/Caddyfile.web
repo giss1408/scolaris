@@ -1,0 +1,22 @@
+# Serves the web build inside the `scolaris-site` container, behind the shared Caddy.
+{
+	admin off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+	header {
+		# Flutter's file names carry no version: the browser asks again for every file, so a new release is picked up.
+		Cache-Control no-cache
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Only our own files. WebAssembly is CanvasKit (the drawing engine); Flutter sets styles from code.
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+	respond /healthz "ok" 200
+	file_server
+}
