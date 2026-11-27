@@ -32,8 +32,8 @@ class SchoolLogo extends ConsumerWidget {
           decoration: BoxDecoration(color: Palette.surface, borderRadius: BorderRadius.circular(Radii.md), border: Border.all(color: Palette.line)),
           alignment: Alignment.center,
           child: bytes != null
-              ? Image.memory(bytes, fit: BoxFit.contain, width: size, height: size, errorBuilder: (_, __, ___) => Text(initials, style: TextStyle(fontSize: size * .36, fontWeight: FontWeight.w700, color: Palette.accent)))
-              : Text(initials, style: TextStyle(fontSize: size * .36, fontWeight: FontWeight.w700, color: Palette.accent)),
+              ? Image.memory(bytes, fit: BoxFit.contain, width: size, height: size, errorBuilder: (_, __, ___) => Text(initials, style: TextStyle(fontSize: size * .36, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)))
+              : Text(initials, style: TextStyle(fontSize: size * .36, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)),
         ),
       ),
     );

@@ -13,7 +13,7 @@ from app.deps import Me, current_me
 from app.errors import BadRequest, Forbidden, NotFound
 from app.models import Absence, AbsenceReport, AuditLog, Classroom, Enrollment, SlotCancellation, Student, Subject, TimetableSlot
 from app.schemas import CourseRollIn
-from app.services import academics, attendance
+from app.services import academics, attendance, school_calendar
 
 router = APIRouter(prefix="/v1", tags=["attendance"])
 ROLL_ROLES = ("director", "secretary", "teacher")
@@ -30,6 +30,7 @@ async def _slot_for_roll(db: AsyncSession, m: Me, slot_id: int, day: date) -> tu
     today = clock.now().date()
     if day > today:
         raise BadRequest("date_in_the_future", "On ne peut pas faire l'appel d'un cours qui n'a pas encore eu lieu.")
+    await school_calendar.require_school_day(db, m.school_id, day)
     cancelled = await db.scalar(select(SlotCancellation).where(SlotCancellation.slot_id == slot.id, SlotCancellation.on_date == day))
     if m.role == "teacher":
         substitute = cancelled is not None and cancelled.substitute_staff_id == m.staff.id

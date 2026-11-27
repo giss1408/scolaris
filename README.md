@@ -39,6 +39,12 @@ bash platform/tests/e2e_scolaris.sh       # real chain: auth -> director -> scol
 ```
 First school: `docker exec scolaris-web python -m app.cli create-school --name ... --director-name ... --director-phone ... --year 2026-2027 --starts 2026-09-14 --ends 2027-06-30`, then the platform team sends the WhatsApp activation code from the auth back office.
 
+## The school's own settings
+- **Colour:** the director picks the app's colour (Profil > Couleur de l'application) from ready-made ones or a `#RRGGBB` code; a colour too pale for white text is refused. Staff and parents of the school see it; the sign-in page keeps Scolaris's. A parent whose schools chose different colours sees each child's pages in that school's colour.
+- **Days without class:** the director sets weekly days off and dated free days (Profil > Jours sans classe). Those days show "Pas de classe" and the reason in every timetable; roll calls, parents' absence reports and course cancellations are refused, and no course can be planned on a weekly day off.
+- **Pupil numbers:** the school may type its own number when enrolling (blank: `ELV-year-000001`, stepping over typed ones), and the director or secretary can change it or the MENA matricule later (audited). Receipts show the pupil's current number.
+- **Parents' timetable:** the whole week, day by day on a phone, in columns on a wider screen.
+
 ## In the browser
 The same Flutter app, served at `http://scolaris.localhost:8080` by the `scolaris-site` container. The shared Caddy puts the app, its API (`/api`) and sign-in (`/auth`) on that one address, so neither service allows calls from other sites (no CORS).
 ```

@@ -13,6 +13,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../attendance/course_roll_page.dart';
 import 'cancel_sheet.dart';
+import 'week_overview.dart';
 import 'week_view.dart';
 
 /// Cancel one session: ask for the reason, send it, tell the person it worked. `refresh` reloads the screen's data.
@@ -102,6 +103,7 @@ class ClassTimetableTab extends ConsumerWidget {
               )
             : null,
         body: WeekView(
+          calendar: data.calendar,
           slots: data.slots,
           cancellations: data.cancellations,
           now: now,
@@ -260,6 +262,7 @@ class MyWeekPage extends ConsumerWidget {
             await ref.read(myWeekProvider.future);
           },
           child: WeekView(
+            calendar: w.calendar,
             slots: w.slots,
             cancellations: w.cancellations,
             showClass: true,
@@ -289,7 +292,7 @@ class ChildTimetablePage extends ConsumerWidget {
     final week = ref.watch(childTimetableProvider(enrollmentId));
     return Scaffold(
       appBar: AppBar(title: Text('${S.timetable} · $name')),
-      body: AsyncView<Week>(value: week, onRetry: () => ref.invalidate(childTimetableProvider(enrollmentId)), data: (w) => WeekView(slots: w.slots, cancellations: w.cancellations, now: now)),
+      body: AsyncView<Week>(value: week, onRetry: () => ref.invalidate(childTimetableProvider(enrollmentId)), data: (w) => WeekOverview(week: w, now: now)),
     );
   }
 }

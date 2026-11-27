@@ -173,7 +173,7 @@ class _Detail extends ConsumerWidget {
         ),
       if (detail.payments.isNotEmpty) ...[
         const SectionHeader('Paiements reçus'),
-        for (final p in detail.payments) Padding(padding: const EdgeInsets.only(bottom: Space.sm), child: RowCard(leading: const Icon(Icons.receipt_long_outlined, color: Palette.accent), title: '${formatFcfa(p.amount)} · ${S.methodLabel(p.method)}', subtitle: '${formatDate(p.paidOn)}${p.reference != null ? ' · ${p.reference}' : ''}')),
+        for (final p in detail.payments) Padding(padding: const EdgeInsets.only(bottom: Space.sm), child: RowCard(leading: Icon(Icons.receipt_long_outlined, color: Theme.of(context).colorScheme.primary), title: '${formatFcfa(p.amount)} · ${S.methodLabel(p.method)}', subtitle: '${formatDate(p.paidOn)}${p.reference != null ? ' · ${p.reference}' : ''}')),
       ],
     ]);
   }
@@ -466,7 +466,7 @@ class _PaymentInfoPageState extends ConsumerState<PaymentInfoPage> {
               Padding(
                 padding: const EdgeInsets.only(bottom: Space.sm),
                 child: RowCard(
-                  leading: const Icon(Icons.phone_android_outlined, color: Palette.accent),
+                  leading: Icon(Icons.phone_android_outlined, color: Theme.of(context).colorScheme.primary),
                   title: '${S.methodLabel(_methods![k].operator)} · ${_methods![k].number}',
                   subtitle: _methods![k].holder,
                   trailing: IconButton(tooltip: S.remove, icon: const Icon(Icons.delete_outline), onPressed: () => setState(() { _methods = [..._methods!]..removeAt(k); _dirty = true; })),

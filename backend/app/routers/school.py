@@ -14,9 +14,9 @@ from app.db import get_session
 from app.deps import Me, current_me
 from app.errors import BadRequest, Conflict, NotFound
 from app.levels import FEE_KINDS, LEVELS, PAYMENT_METHODS
-from app.models import AcademicYear, AuditLog, Classroom, FeeInstallment, School, StaffMember, TimetableSlot
-from app.schemas import ClassroomIn, FeeScheduleIn, StaffIn, YearIn
-from app.services import academics, auth_client, images
+from app.models import AcademicYear, AuditLog, Classroom, FeeInstallment, FreeDay, School, StaffMember, TimetableSlot
+from app.schemas import ClassroomIn, DaysOffIn, FeeScheduleIn, FreeDayIn, SchoolColorIn, StaffIn, YearIn
+from app.services import academics, auth_client, colors, images, school_calendar
 
 router = APIRouter(prefix="/v1", tags=["school"])
 
@@ -53,6 +53,69 @@ async def delete_logo(m: Me = Depends(current_me), db: AsyncSession = Depends(ge
     return {"has_logo": False}
 
 
+@router.put("/school/color")
+async def set_color(data: SchoolColorIn, m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> dict:
+    """The director chooses the app's colour for the school's staff and parents."""
+    m.require_role("director")
+    school = await db.get(School, m.school_id)
+    school.color = colors.school_color(data.color) if data.color and data.color.strip() else None
+    db.add(AuditLog(school_id=m.school_id, actor_id=m.staff.id, action="school.color", entity="school", entity_id=school.id, detail={"color": school.color}))
+    await db.commit()
+    return {"color": school.color}
+
+
+@router.get("/school/calendar")
+async def get_calendar(m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> dict:
+    return await school_calendar.calendar_of(db, m.school_id)
+
+
+@router.put("/school/days-off")
+async def set_days_off(data: DaysOffIn, m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> dict:
+    """The weekdays without class (Sunday is always one). At least one school day must remain."""
+    m.require_role("director")
+    if len(data.days) >= 6:
+        raise BadRequest("no_school_day_left", "Gardez au moins un jour de classe dans la semaine.")
+    school = await db.get(School, m.school_id)
+    school.days_off = data.days or None
+    db.add(AuditLog(school_id=m.school_id, actor_id=m.staff.id, action="school.days_off", entity="school", entity_id=school.id, detail={"days": data.days}))
+    await db.commit()
+    return await school_calendar.calendar_of(db, m.school_id)
+
+
+@router.post("/school/free-days", status_code=201)
+async def add_free_day(data: FreeDayIn, m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> dict:
+    m.require_role("director")
+    ends = data.ends_on or data.starts_on
+    label = data.label.strip()
+    if ends < data.starts_on:
+        raise BadRequest("end_before_start", "La fin doit être après le début.")
+    if (ends - data.starts_on).days > 120:
+        raise BadRequest("free_days_too_long", "Une période sans classe dure au plus 120 jours.")
+    if len(label) < 2:
+        raise BadRequest("label_required", "Donnez un nom à ces jours.")
+    overlap = await db.scalar(select(FreeDay).where(FreeDay.school_id == m.school_id, FreeDay.starts_on <= ends, FreeDay.ends_on >= data.starts_on).limit(1))
+    if overlap is not None:
+        raise Conflict("free_days_overlap", f"Ces dates chevauchent « {overlap.label} ».")
+    row = FreeDay(school_id=m.school_id, starts_on=data.starts_on, ends_on=ends, label=label)
+    db.add(row)
+    await db.flush()
+    db.add(AuditLog(school_id=m.school_id, actor_id=m.staff.id, action="school.free_day.added", entity="free_day", entity_id=row.id, detail={"from": data.starts_on.isoformat(), "to": ends.isoformat()}))
+    await db.commit()
+    return school_calendar.free_day_json(row)
+
+
+@router.delete("/school/free-days/{free_day_id}")
+async def remove_free_day(free_day_id: int, m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> dict:
+    m.require_role("director")
+    row = await db.scalar(select(FreeDay).where(FreeDay.id == free_day_id, FreeDay.school_id == m.school_id))
+    if row is None:
+        raise NotFound("free_day_not_found")
+    await db.delete(row)
+    db.add(AuditLog(school_id=m.school_id, actor_id=m.staff.id, action="school.free_day.removed", entity="free_day", entity_id=free_day_id))
+    await db.commit()
+    return {"ok": True}
+
+
 @router.get("/school/logo")
 async def get_logo(request: Request, m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> Response:
     return logo_response(request, await db.get(School, m.school_id))
@@ -65,7 +128,7 @@ async def me(m: Me = Depends(current_me), db: AsyncSession = Depends(get_session
     return {
         "staff": {"id": m.staff.id, "name": m.staff.display_name, "role": m.role},
         "billing_banner": await _banner(db, school, m.staff.id) if m.role in ("director", "secretary") else None,
-        "school": {"id": school.id, "name": school.name, "kind": school.kind, "city": school.city, "has_logo": school.logo is not None, "logo_version": logo_version(school),
+        "school": {"id": school.id, "name": school.name, "kind": school.kind, "city": school.city, "has_logo": school.logo is not None, "logo_version": logo_version(school), "color": school.color,
                    "auto_whatsapp": school.auto_whatsapp, "phone": school.phone, "whatsapp_phone": school.whatsapp_phone,
                    "messages_to_send": await _to_send_count(db, school.id) if m.role in ("director", "secretary", "accountant") else 0},
         "current_year": {"id": year.id, "label": year.label} if year else None,

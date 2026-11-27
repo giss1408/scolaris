@@ -44,11 +44,13 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final (bg, fg) = switch (tone) {
       Tone.success => (const Color(0xFFDCFCE7), const Color(0xFF166534)),
       Tone.warning => (const Color(0xFFFEF3C7), const Color(0xFF92400E)),
       Tone.danger => (const Color(0xFFFEE2E2), const Color(0xFF991B1B)),
-      Tone.info => (const Color(0xFFE0F2F1), const Color(0xFF115E59)),
+      // the school's colour, darkened for the small text
+      Tone.info => (Color.alphaBlend(scheme.primary.withOpacity(0.12), Colors.white), Color.alphaBlend(Colors.black26, scheme.primary)),
       Tone.neutral => (const Color(0xFFF1F5F9), const Color(0xFF334155)),
     };
     return Container(
@@ -300,7 +302,7 @@ class BusyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = busy
-        ? SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: outlined ? Palette.accent : Colors.white))
+        ? SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: outlined ? Theme.of(context).colorScheme.primary : Colors.white))
         : Text(label);
     final action = busy ? null : onPressed;
     if (outlined) {

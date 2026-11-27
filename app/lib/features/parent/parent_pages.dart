@@ -196,7 +196,7 @@ class _ChildPageState extends ConsumerState<ChildPage> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: Space.sm),
                       child: RowCard(
-                        leading: Icon(p.isCreditNote ? Icons.undo : Icons.receipt_long_outlined, color: p.isCreditNote ? Palette.danger : Palette.accent),
+                        leading: Icon(p.isCreditNote ? Icons.undo : Icons.receipt_long_outlined, color: p.isCreditNote ? Palette.danger : Theme.of(context).colorScheme.primary),
                         title: '${formatFcfa(p.amount)} · ${S.methodLabel(p.method)}',
                         subtitle: '${p.receipt} · ${formatDate(p.paidAt)}',
                       ),
@@ -237,7 +237,7 @@ class _Reports extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: Space.sm),
           child: RowCard(
-            leading: const Icon(Icons.edit_calendar_outlined, color: Palette.accent),
+            leading: Icon(Icons.edit_calendar_outlined, color: Theme.of(context).colorScheme.primary),
             title: '${S.dayLong(r.day.weekday)} ${formatDate(r.day)}',
             subtitle: [S.reportReason(r.reason), if (r.note != null) r.note!].join(' · '),
             trailing: !r.day.isBefore(DateTime(today.year, today.month, today.day))

@@ -24,9 +24,9 @@ abstract final class Palette {
 
 /// [fontFamily]: in a browser every text style must name the bundled font. Without a name Material asks for the system's own font (Apple's
 /// on a Mac), which the browser does not have, and Flutter then fetches a replacement from Google's servers. Phones keep their system font.
-ThemeData buildTheme({String? fontFamily = kIsWeb ? 'Roboto' : null}) {
-  final scheme = ColorScheme.fromSeed(seedColor: Palette.accent, brightness: Brightness.light).copyWith(
-    primary: Palette.accent,
+ThemeData buildTheme({String? fontFamily = kIsWeb ? 'Roboto' : null, Color accent = Palette.accent}) {
+  final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.light).copyWith(
+    primary: accent,
     onPrimary: Colors.white,
     error: Palette.danger,
     surface: Palette.surface,
@@ -68,7 +68,7 @@ ThemeData buildTheme({String? fontFamily = kIsWeb ? 'Roboto' : null}) {
       fillColor: Palette.surface,
       border: border,
       enabledBorder: border,
-      focusedBorder: border.copyWith(borderSide: const BorderSide(color: Palette.accent, width: 2)),
+      focusedBorder: border.copyWith(borderSide: BorderSide(color: accent, width: 2)),
       errorBorder: border.copyWith(borderSide: const BorderSide(color: Palette.danger)),
       focusedErrorBorder: border.copyWith(borderSide: const BorderSide(color: Palette.danger, width: 2)),
       contentPadding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: 14),
@@ -81,9 +81,9 @@ ThemeData buildTheme({String? fontFamily = kIsWeb ? 'Roboto' : null}) {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Palette.surface,
-      indicatorColor: Palette.accent.withOpacity(0.12),
+      indicatorColor: accent.withOpacity(0.12),
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? Palette.accent : Palette.body)),
+      labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500, color: s.contains(WidgetState.selected) ? accent : Palette.body)),
     ),
     chipTheme: base.chipTheme.copyWith(side: const BorderSide(color: Palette.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill))),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),

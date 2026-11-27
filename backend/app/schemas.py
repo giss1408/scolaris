@@ -48,15 +48,49 @@ class StudentIn(BaseModel):
     birth_date: date | None = None
     birth_place: str | None = Field(default=None, max_length=80)
     matricule_mena: str | None = Field(default=None, max_length=20)
+    internal_number: str | None = Field(default=None, max_length=20)  # the school's own number; blank: numbered automatically
     assigned: bool = False
     family_id: int | None = None  # join an existing family (siblings); otherwise a new one is created
     contacts: list[ContactIn] = []
     enrollment: EnrollIn
 
-    @field_validator("matricule_mena")
+    @field_validator("matricule_mena", "internal_number")
     @classmethod
     def _blank(cls, v: str | None) -> str | None:
         return (v or "").strip().upper() or None
+
+
+class StudentNumbersIn(BaseModel):
+    """Only the fields sent are changed. The school's number cannot be removed; the national matricule can."""
+
+    internal_number: str | None = Field(default=None, max_length=20)
+    matricule_mena: str | None = Field(default=None, max_length=20)
+
+    @field_validator("internal_number", "matricule_mena")
+    @classmethod
+    def _blank(cls, v: str | None) -> str | None:
+        return (v or "").strip().upper() or None
+
+
+class DaysOffIn(BaseModel):
+    days: list[int] = Field(max_length=6)  # 1 = Monday ... 6 = Saturday (Sunday is always without class)
+
+    @field_validator("days")
+    @classmethod
+    def _weekdays(cls, v: list[int]) -> list[int]:
+        if any(d < 1 or d > 6 for d in v):
+            raise ValueError("weekday out of range")
+        return sorted(set(v))
+
+
+class FreeDayIn(BaseModel):
+    starts_on: date
+    ends_on: date | None = None  # none: that one day
+    label: str = Field(min_length=2, max_length=80)
+
+
+class SchoolColorIn(BaseModel):
+    color: str | None = Field(default=None, max_length=7)  # null: back to Scolaris's colour
 
 
 class FeeLineIn(BaseModel):

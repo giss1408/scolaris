@@ -35,7 +35,7 @@ AppError mapError(Object error) {
 /// The ONE place raw errors become text. Never show `e.toString()`.
 String userMessage(Object error) {
   final e = mapError(error);
-  const serverSentence = {'school_blocked', 'session_cancelled', 'only_today', 'date_in_the_future', 'date_too_old', 'day_out_of_range', 'no_school_on_sunday', 'image_too_large', 'image_format', 'image_size', 'reminders_required', 'final_notice_required', 'block_date_not_reached', 'block_date_too_soon', 'reminder_first', 'not_late', 'no_subscription', 'substitute_is_the_teacher', 'not_an_active_teacher', 'class_overlap', 'teacher_busy', 'room_busy', 'end_before_start', 'teacher_not_assigned', 'date_not_that_weekday', 'date_in_the_past', 'course_already_over', 'outside_school_year', 'note_required', 'session_already_cancelled'};
+  const serverSentence = {'school_blocked', 'color_format', 'color_too_light', 'student_number_format', 'no_school_that_day', 'day_off', 'no_school_day_left', 'free_days_overlap', 'free_days_too_long', 'label_required', 'session_cancelled', 'only_today', 'date_in_the_future', 'date_too_old', 'day_out_of_range', 'no_school_on_sunday', 'image_too_large', 'image_format', 'image_size', 'reminders_required', 'final_notice_required', 'block_date_not_reached', 'block_date_too_soon', 'reminder_first', 'not_late', 'no_subscription', 'substitute_is_the_teacher', 'not_an_active_teacher', 'class_overlap', 'teacher_busy', 'room_busy', 'end_before_start', 'teacher_not_assigned', 'date_not_that_weekday', 'date_in_the_past', 'course_already_over', 'outside_school_year', 'note_required', 'session_already_cancelled'};
   if (serverSentence.contains(e.code) && e.message != null) return e.message!;
   return switch (e.code) {
     'offline' => 'Pas de connexion. Vérifiez votre réseau et réessayez.',
@@ -53,6 +53,7 @@ String userMessage(Object error) {
     'session_ended' => 'Votre session a pris fin. Reconnectez-vous.',
     'phone_invalid' => 'Numéro invalide : 10 chiffres (07, 05 ou 01).',
     'phone_taken' => 'Ce numéro est déjà utilisé.',
+    'student_number_taken' => "Ce numéro d'élève est déjà utilisé.",
     'matricule_already_used' => 'Ce matricule est déjà utilisé par un autre élève.',
     'reference_required' => "La référence de l'opérateur est obligatoire pour ce moyen de paiement.",
     'already_cancelled' => 'Ce paiement est déjà annulé.',

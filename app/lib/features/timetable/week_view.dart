@@ -26,7 +26,9 @@ class WeekView extends StatefulWidget {
     this.now,
     this.emptyMessage = S.noWeek,
     this.bottomPadding = Space.xl,
+    this.calendar = const SchoolCalendar(),
   });
+  final SchoolCalendar calendar;
   final List<Slot> slots;
   final List<Cancellation> cancellations;
   final bool showClass, showTeacher;
@@ -110,7 +112,9 @@ class _WeekViewState extends State<WeekView> {
       ),
       Padding(padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.sm), child: Align(alignment: Alignment.centerLeft, child: Text('${S.days[_day - 1]} ${formatDate(date)}', style: t.labelMedium))),
       Expanded(
-        child: slots.isEmpty
+        child: widget.calendar.closedReason(date) != null
+            ? EmptyState(icon: Icons.beach_access_outlined, message: 'Pas de classe · ${widget.calendar.closedReason(date)}')
+            : slots.isEmpty
             ? EmptyState(icon: Icons.event_available_outlined, message: widget.slots.isEmpty ? widget.emptyMessage : S.noClassToday)
             : ListView.separated(
                 padding: EdgeInsets.fromLTRB(Space.md, 0, Space.md, widget.bottomPadding),

@@ -16,7 +16,10 @@ String newIdempotencyKey() {
 }
 
 class NewStudent {
-  NewStudent({required this.lastName, required this.firstNames, required this.sex, required this.classroomId, this.birthDate, this.birthPlace, this.matricule, this.assigned = false, this.options = const [], this.parentName, this.parentPhone, this.relation = 'pere', this.optin = false, this.familyId});
+  NewStudent({required this.lastName, required this.firstNames, required this.sex, required this.classroomId, this.birthDate, this.birthPlace, this.matricule, this.assigned = false, this.options = const [], this.parentName, this.parentPhone, this.relation = 'pere', this.optin = false, this.familyId, this.internalNumber});
+
+  /// The school's own number; empty: numbered automatically.
+  final String? internalNumber;
   final String lastName, firstNames, sex, relation;
   final int classroomId;
   final DateTime? birthDate;
@@ -32,6 +35,7 @@ class NewStudent {
         if (birthDate != null) 'birth_date': isoDate(birthDate!),
         if ((birthPlace ?? '').trim().isNotEmpty) 'birth_place': birthPlace!.trim(),
         if ((matricule ?? '').trim().isNotEmpty) 'matricule_mena': matricule!.trim(),
+        if ((internalNumber ?? '').trim().isNotEmpty) 'internal_number': internalNumber!.trim(),
         'assigned': assigned,
         if (familyId != null) 'family_id': familyId,
         'contacts': [
@@ -105,6 +109,13 @@ abstract class SchoolRepo {
   Future<Uint8List?> parentSchoolLogo(int schoolId);
   Future<void> uploadLogo(Uint8List bytes, String contentType);
   Future<void> deleteLogo();
+  // the school's settings: its colour, its days without class, its pupils' numbers
+  Future<void> setSchoolColor(String? color);
+  Future<SchoolCalendar> schoolCalendar();
+  Future<void> setDaysOff(Set<int> days);
+  Future<void> addFreeDay(String label, DateTime from, DateTime? to);
+  Future<void> removeFreeDay(int id);
+  Future<void> updateStudentNumbers(int studentId, {required String internalNumber, String? matricule});
   Future<void> setAutoWhatsapp(bool on);
   Future<MessageLog> messages({String? status});
   Future<ToSendList> messagesToSend();
@@ -446,6 +457,26 @@ class HttpRepo implements SchoolRepo {
       throw mapError(e);
     }
   }
+
+  @override
+  Future<void> setSchoolColor(String? color) => _send<Object?>('PUT', '/v1/school/color', body: {'color': color});
+
+  @override
+  Future<SchoolCalendar> schoolCalendar() async => SchoolCalendar.fromJson(await _get<Map<String, dynamic>>('/v1/school/calendar'));
+
+  @override
+  Future<void> setDaysOff(Set<int> days) => _send<Object?>('PUT', '/v1/school/days-off', body: {'days': days.toList()..sort()});
+
+  @override
+  Future<void> addFreeDay(String label, DateTime from, DateTime? to) =>
+      _send<Object?>('POST', '/v1/school/free-days', body: {'label': label, 'starts_on': isoDate(from), if (to != null) 'ends_on': isoDate(to)});
+
+  @override
+  Future<void> removeFreeDay(int id) => _send<Object?>('DELETE', '/v1/school/free-days/$id');
+
+  @override
+  Future<void> updateStudentNumbers(int studentId, {required String internalNumber, String? matricule}) =>
+      _send<Object?>('PUT', '/v1/students/$studentId/numbers', body: {'internal_number': internalNumber, 'matricule_mena': matricule ?? ''});
 
   @override
   Future<void> deleteLogo() => _send<Object?>('DELETE', '/v1/school/logo');

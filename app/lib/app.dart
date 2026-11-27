@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/pending_location.dart';
+import 'core/school_color.dart';
 import 'core/session.dart';
 import 'core/strings.dart';
 import 'core/theme.dart';
@@ -24,7 +25,7 @@ class ScolarisApp extends ConsumerWidget {
     return MaterialApp.router(
       title: S.appName,
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildTheme(accent: ref.watch(schoolAccentProvider)),
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) => WebFrame(child: child!),
       locale: const Locale('fr'),

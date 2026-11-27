@@ -33,6 +33,7 @@ final classTimetableProvider = FutureProvider.autoDispose.family<ClassTimetable,
 final myWeekProvider = FutureProvider.autoDispose<Week>((ref) => ref.watch(repoProvider).myWeek());
 final childTimetableProvider = FutureProvider.autoDispose.family<Week, int>((ref, enrollmentId) => ref.watch(repoProvider).childTimetable(enrollmentId));
 final upcomingCancellationsProvider = FutureProvider.autoDispose<List<CancelledSession>>((ref) => ref.watch(repoProvider).upcomingCancellations());
+final calendarProvider = FutureProvider.autoDispose<SchoolCalendar>((ref) => ref.watch(repoProvider).schoolCalendar());
 final teachersProvider = FutureProvider.autoDispose<List<TeacherRef>>((ref) => ref.watch(repoProvider).teachers());
 final messagesProvider = FutureProvider.autoDispose.family<MessageLog, String?>((ref, status) => ref.watch(repoProvider).messages(status: status));
 final toSendProvider = FutureProvider.autoDispose<ToSendList>((ref) => ref.watch(repoProvider).messagesToSend());

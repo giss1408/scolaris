@@ -51,6 +51,8 @@ class School(Base):
     whatsapp_phone: Mapped[str | None] = mapped_column(String(20))
     logo: Mapped[bytes | None] = mapped_column(LargeBinary)  # the school's logo (PNG or JPEG, small), shown in the app and on documents
     logo_type: Mapped[str | None] = mapped_column(String(20))
+    color: Mapped[str | None] = mapped_column(String(7))  # the app's colour for this school (#RRGGBB), chosen by the director; none: Scolaris's own
+    days_off: Mapped[list | None] = mapped_column(JSONB)  # weekdays without class besides Sunday, 1 = Monday ... 6 = Saturday
     # the Scolaris team can block a school that is late with its monthly subscription (after reminders): staff and parents are then refused
     status: Mapped[str] = mapped_column(String(10), default="active")  # active | blocked
     blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -58,6 +60,18 @@ class School(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     # honours thresholds override (see levels.DEFAULT_HONOURS), e.g. {"felicitations": 15}
     honour_thresholds: Mapped[dict | None] = mapped_column(JSONB)
+
+
+class FreeDay(Base):
+    """Dates without class set by the director: a public holiday, a break (one day or a range)."""
+
+    __tablename__ = "free_day"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("school.id"), index=True)
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    label: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
 class StaffMember(Base):

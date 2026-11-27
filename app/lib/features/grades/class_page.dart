@@ -64,7 +64,7 @@ class _Evaluations extends ConsumerWidget {
           itemBuilder: (context, i) {
             final e = list[i];
             return RowCard(
-              leading: const Icon(Icons.edit_note_outlined, color: Palette.accent),
+              leading: Icon(Icons.edit_note_outlined, color: Theme.of(context).colorScheme.primary),
               title: '${subjectName(e.subjectId)} · ${S.kindEval(e.kind)}',
               subtitle: '${S.periodLabel(e.period)} · ${formatDate(e.heldOn)} · sur ${e.maxScore}${e.title != null ? ' · ${e.title}' : ''}',
               trailing: e.locked ? const StatusBadge(S.lockedBadge, tone: Tone.success, icon: Icons.lock_outline) : const Icon(Icons.chevron_right),

@@ -13,7 +13,7 @@ from app.deps import Me, current_me
 from app.errors import BadRequest, Conflict, Forbidden, NotFound
 from app.models import Absence, AcademicYear, AuditLog, Classroom, Coefficient, Enrollment, Evaluation, Grade, PeriodRemark, StaffMember, Student, Subject, TeacherAssignment, TimetableSlot
 from app.schemas import AbsencesIn, ClassTeachersIn, CoefficientsIn, EvaluationIn, GradesIn, RemarkIn, SubjectIn
-from app.services import academics
+from app.services import academics, school_calendar
 
 router = APIRouter(prefix="/v1", tags=["academics"])
 ACADEMIC = ("director", "secretary", "teacher")
@@ -221,6 +221,8 @@ async def put_remark(enrollment_id: int, data: RemarkIn, m: Me = Depends(current
 async def record_absences(data: AbsencesIn, m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> dict:
     """The roll call of a day. Posting the same pupil and slot again updates it (justified, reason) instead of duplicating."""
     m.require_role(*ACADEMIC)
+    if data.day.isoweekday() != 7:  # a free day or a weekly day off the director entered
+        await school_calendar.require_school_day(db, m.school_id, data.day)
     ids = {e.enrollment_id for e in data.entries}
     found = dict((await db.execute(select(Enrollment.id, Enrollment.classroom_id).where(Enrollment.school_id == m.school_id, Enrollment.id.in_(ids)))).all()) if ids else {}
     if ids - set(found):

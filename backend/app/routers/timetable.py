@@ -12,9 +12,9 @@ from app import clock
 from app.db import get_session
 from app.deps import Me, current_me
 from app.errors import BadRequest, Conflict, Forbidden, NotFound
-from app.models import AcademicYear, AuditLog, Classroom, SlotCancellation, StaffMember, Subject, TeacherAssignment, TimetableSlot
+from app.models import AcademicYear, AuditLog, Classroom, School, SlotCancellation, StaffMember, Subject, TeacherAssignment, TimetableSlot
 from app.schemas import CancelIn, SlotIn, SubstituteIn
-from app.services import academics, notices
+from app.services import academics, notices, school_calendar
 
 from sqlalchemy.orm import aliased
 
@@ -69,7 +69,7 @@ async def class_timetable(classroom_id: int, m: Me = Depends(current_me), db: As
     m.require_role(*READERS)
     room = await academics.get_classroom(db, m.school_id, classroom_id)
     await academics.require_view(db, m.school_id, m.role, m.staff.id, classroom_id)
-    out: dict = {"classroom": {"id": room.id, "name": room.name}, "editable": m.role in EDITORS, "slots": await slots_json(db, m.school_id, TimetableSlot.classroom_id == room.id),
+    out: dict = {**await school_calendar.calendar_of(db, m.school_id), "classroom": {"id": room.id, "name": room.name}, "editable": m.role in EDITORS, "slots": await slots_json(db, m.school_id, TimetableSlot.classroom_id == room.id),
                  "cancellations": await cancellations_json(db, m.school_id, TimetableSlot.classroom_id == room.id, viewer_role=m.role, viewer_staff_id=m.staff.id)}
     if m.role in EDITORS:
         # who may be put in a period of this class, and for which subjects (None = all): the assigned teachers only
@@ -113,6 +113,9 @@ async def add_slot(classroom_id: int, data: SlotIn, m: Me = Depends(current_me),
     room = await academics.get_classroom(db, m.school_id, classroom_id)
     if data.end <= data.start:
         raise BadRequest("end_before_start", "L'heure de fin doit être après l'heure de début.")
+    school = await db.get(School, m.school_id)
+    if data.weekday in (school.days_off or []):
+        raise BadRequest("day_off", f"Le {DAYS[data.weekday].lower()} n'est pas un jour de classe dans votre établissement.")
     if await db.scalar(select(Subject.id).where(Subject.id == data.subject_id, Subject.school_id == m.school_id)) is None:
         raise NotFound("subject_not_found")
     if data.teacher_id is not None:
@@ -163,7 +166,7 @@ async def my_week(staff_id: int | None = None, m: Me = Depends(current_me), db: 
         .order_by(SlotCancellation.on_date)
     )).all()
     by_slot = {s["id"]: s for s in await slots_json(db, m.school_id, TimetableSlot.id.in_([sid for sid, _ in subs] or [-1]))}
-    return {"slots": await slots_json(db, m.school_id, TimetableSlot.teacher_id == target),
+    return {**await school_calendar.calendar_of(db, m.school_id), "slots": await slots_json(db, m.school_id, TimetableSlot.teacher_id == target),
             "cancellations": await cancellations_json(db, m.school_id, TimetableSlot.teacher_id == target, viewer_role=m.role, viewer_staff_id=m.staff.id),
             # the sessions she covers for a colleague, with their date
             "substitutions": [{**by_slot[sid], "date": d.isoformat()} for sid, d in subs if sid in by_slot]}
@@ -190,6 +193,7 @@ async def cancel_session(slot_id: int, data: CancelIn, m: Me = Depends(current_m
         raise BadRequest("date_in_the_past", "Cette date est passée.")
     if data.on_date == now.date() and slot.end_time <= now.time():
         raise BadRequest("course_already_over", "Ce cours est déjà terminé.")
+    await school_calendar.require_school_day(db, m.school_id, data.on_date)
     room = await db.get(Classroom, slot.classroom_id)
     year = await db.get(AcademicYear, room.year_id)
     if not (year.starts_on <= data.on_date <= year.ends_on):

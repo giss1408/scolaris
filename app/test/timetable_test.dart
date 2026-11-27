@@ -201,8 +201,11 @@ void main() {
     expect(find.text('Emploi du temps'), findsOneWidget);
     await t.pumpWidget(harness(ChildTimetablePage(enrollmentId: 10, name: 'Fanta TRAORE', now: monday), me: null));
     await t.pumpAndSettle();
-    expect(find.text('Mathématiques'), findsOneWidget);
-    expect(find.text('Prof Math · Salle A1'), findsOneWidget);
+    // the whole week: each of her child's courses, on every day it takes place
+    expect(find.text('Mathématiques'), findsWidgets);
+    expect(find.text('Prof Math · Salle A1'), findsWidgets);
+    expect(find.textContaining('Lundi'), findsOneWidget);
+    expect(find.textContaining('Samedi'), findsOneWidget);
     expect(find.byTooltip('Retirer'), findsNothing);
   });
 

@@ -102,7 +102,7 @@ class _Stats extends StatelessWidget {
             const SizedBox(height: Space.sm),
             Semantics(
               label: '${S.recovery} ${d.recoveryPct} pour cent',
-              child: ClipRRect(borderRadius: BorderRadius.circular(Radii.pill), child: LinearProgressIndicator(value: d.recoveryPct / 100, minHeight: 10, backgroundColor: Palette.line, color: Palette.accent)),
+              child: ClipRRect(borderRadius: BorderRadius.circular(Radii.pill), child: LinearProgressIndicator(value: d.recoveryPct / 100, minHeight: 10, backgroundColor: Palette.line, color: Theme.of(context).colorScheme.primary)),
             ),
             const SizedBox(height: Space.sm),
             Text('${d.students} élèves · ${formatFcfa(d.year)} encaissés sur ${formatFcfa(d.expected)}', style: t.bodySmall),

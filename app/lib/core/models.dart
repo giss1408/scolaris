@@ -1,10 +1,17 @@
 import 'package:flutter/foundation.dart';
 
+import 'calendar.dart';
+
+export 'calendar.dart';
+
 DateTime _d(Object? v) => DateTime.parse(v as String);
 
 @immutable
 class Me {
-  const Me({required this.staffId, required this.name, required this.role, required this.schoolName, this.city, this.yearId, this.yearLabel, this.levels = const {}, this.feeKinds = const [], this.methods = const [], this.hasLogo = false, this.logoVersion, this.autoWhatsapp = false, this.banner, this.whatsappPhone, this.messagesToSend = 0});
+  const Me({required this.staffId, required this.name, required this.role, required this.schoolName, this.city, this.yearId, this.yearLabel, this.levels = const {}, this.feeKinds = const [], this.methods = const [], this.hasLogo = false, this.logoVersion, this.autoWhatsapp = false, this.banner, this.whatsappPhone, this.messagesToSend = 0, this.color});
+
+  /// The colour the school chose for the app ("#RRGGBB"), if any.
+  final String? color;
   final int staffId;
   final String name, role, schoolName;
   final String? city, yearLabel;
@@ -47,6 +54,7 @@ class Me {
       methods: List<String>.from((cat['methods'] as List?) ?? const []),
       hasLogo: j['school']['has_logo'] == true,
       logoVersion: j['school']['logo_version'] as String?,
+      color: j['school']['color'] as String?,
       autoWhatsapp: j['school']['auto_whatsapp'] == true,
       whatsappPhone: j['school']['whatsapp_phone'] as String?,
       messagesToSend: (j['school']['messages_to_send'] as int?) ?? 0,
@@ -373,7 +381,8 @@ class ReminderItem {
 
 @immutable
 class ChildRow {
-  const ChildRow({required this.enrollmentId, required this.name, required this.school, required this.classroom, required this.year, required this.remaining, required this.overdue, required this.totalDue, this.schoolId = 0, this.hasLogo = false, this.logoVersion, this.blocked = false});
+  const ChildRow({required this.enrollmentId, required this.name, required this.school, required this.classroom, required this.year, required this.remaining, required this.overdue, required this.totalDue, this.schoolId = 0, this.hasLogo = false, this.logoVersion, this.blocked = false, this.color});
+  final String? color;
   final int enrollmentId, remaining, overdue, totalDue, schoolId;
   final String name, school, classroom, year;
   final bool hasLogo, blocked;
@@ -381,7 +390,7 @@ class ChildRow {
   factory ChildRow.fromJson(Map<String, dynamic> j) => ChildRow(
         enrollmentId: j['enrollment_id'] as int, name: j['name'] as String, school: j['school'] as String, classroom: j['classroom'] as String, year: j['year'] as String,
         remaining: j['balance']['remaining'] as int, overdue: j['balance']['overdue'] as int, totalDue: j['balance']['total_due'] as int,
-        schoolId: (j['school_id'] as int?) ?? 0, hasLogo: j['has_logo'] == true, logoVersion: j['logo_version'] as String?, blocked: j['blocked'] == true,
+        schoolId: (j['school_id'] as int?) ?? 0, hasLogo: j['has_logo'] == true, logoVersion: j['logo_version'] as String?, blocked: j['blocked'] == true, color: j['color'] as String?,
       );
 }
 
@@ -442,13 +451,15 @@ class Cancellation {
 /// Periods of a week and the sessions cancelled around today.
 @immutable
 class Week {
-  const Week({required this.slots, this.cancellations = const [], this.substitutions = const []});
+  const Week({required this.slots, this.cancellations = const [], this.substitutions = const [], this.calendar = const SchoolCalendar()});
+  final SchoolCalendar calendar;
   final List<Slot> slots;
   final List<Cancellation> cancellations;
 
   /// Sessions this teacher covers for a colleague, each with its date.
   final List<({Slot slot, DateTime date})> substitutions;
   factory Week.fromJson(Map<String, dynamic> j) => Week(
+        calendar: SchoolCalendar.fromJson(j),
         substitutions: [for (final s in (j['substitutions'] as List?) ?? const []) (slot: Slot.fromJson(s as Map<String, dynamic>), date: DateTime.parse(s['date'] as String))],
         slots: [for (final s in j['slots'] as List) Slot.fromJson(s as Map<String, dynamic>)],
         cancellations: [for (final c in (j['cancellations'] as List?) ?? const []) Cancellation.fromJson(c as Map<String, dynamic>)],
@@ -471,12 +482,14 @@ class CancelledSession {
 
 @immutable
 class ClassTimetable {
-  const ClassTimetable({required this.slots, required this.editable, this.teachers = const [], this.cancellations = const []});
+  const ClassTimetable({required this.slots, required this.editable, this.teachers = const [], this.cancellations = const [], this.calendar = const SchoolCalendar()});
+  final SchoolCalendar calendar;
   final List<Slot> slots;
   final bool editable;
   final List<TimetableTeacher> teachers;
   final List<Cancellation> cancellations;
   factory ClassTimetable.fromJson(Map<String, dynamic> j) => ClassTimetable(
+        calendar: SchoolCalendar.fromJson(j),
         slots: [for (final s in j['slots'] as List) Slot.fromJson(s as Map<String, dynamic>)],
         cancellations: [for (final c in (j['cancellations'] as List?) ?? const []) Cancellation.fromJson(c as Map<String, dynamic>)],
         editable: j['editable'] == true,

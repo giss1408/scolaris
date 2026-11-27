@@ -226,6 +226,22 @@ class FakeRepo implements SchoolRepo {
   Future<Uint8List?> schoolLogo() async => logoBytes;
   @override
   Future<Uint8List?> parentSchoolLogo(int schoolId) async => logoBytes;
+  /// What was changed in the school's settings, in order.
+  final settings = <String>[];
+  SchoolCalendar calendarData = const SchoolCalendar();
+  @override
+  Future<void> setSchoolColor(String? color) async => settings.add('color $color');
+  @override
+  Future<SchoolCalendar> schoolCalendar() async => calendarData;
+  @override
+  Future<void> setDaysOff(Set<int> days) async => settings.add('daysOff ${days.toList()..sort()}');
+  @override
+  Future<void> addFreeDay(String label, DateTime from, DateTime? to) async => settings.add('freeDay $label');
+  @override
+  Future<void> removeFreeDay(int id) async => settings.add('removeFreeDay $id');
+  @override
+  Future<void> updateStudentNumbers(int studentId, {required String internalNumber, String? matricule}) async => settings.add('numbers $studentId $internalNumber $matricule');
+
   @override
   Future<void> uploadLogo(Uint8List bytes, String contentType) async {
     if (uploadError != null) throw uploadError!;

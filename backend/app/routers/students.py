@@ -1,5 +1,6 @@
 """Students, families and contacts."""
 
+import re
 from datetime import datetime
 
 from fastapi import APIRouter, Depends
@@ -13,7 +14,7 @@ from app.db import get_session
 from app.deps import Me, current_me
 from app.errors import BadRequest, Conflict, NotFound
 from app.models import AcademicYear, AuditLog, Classroom, Contact, Enrollment, Family, FeeInstallment, Student
-from app.schemas import ContactIn, EnrollIn, StudentIn
+from app.schemas import ContactIn, EnrollIn, StudentIn, StudentNumbersIn
 from app.security import decrypt, encrypt, phone_hash
 from app.services import finance
 
@@ -25,6 +26,35 @@ def _phone(raw: str) -> str:
         return normalize_ci_phone(raw, allow_test_numbers=get_settings().test_numbers)
     except InvalidPhone as e:
         raise BadRequest("phone_invalid", str(e)) from None
+
+
+_NUMBER = re.compile(r"[A-Z0-9][A-Z0-9 ./_-]{0,19}")
+
+
+async def _taken(db: AsyncSession, school_id: int, column, value: str, student_id: int | None) -> bool:
+    other = select(Student.id).where(Student.school_id == school_id, column == value)
+    if student_id is not None:
+        other = other.where(Student.id != student_id)
+    return await db.scalar(other) is not None
+
+
+async def _check_numbers(db: AsyncSession, school_id: int, internal: str | None, matricule: str | None, student_id: int | None = None) -> None:
+    """Both numbers are unique within a school: say which one is already used."""
+    if internal is not None:
+        if not _NUMBER.fullmatch(internal):
+            raise BadRequest("student_number_format", "Le numéro : lettres, chiffres, espaces ou . / _ - (20 au plus).")
+        if await _taken(db, school_id, Student.internal_number, internal, student_id):
+            raise Conflict("student_number_taken")
+    if matricule is not None and await _taken(db, school_id, Student.matricule_mena, matricule, student_id):
+        raise Conflict("matricule_already_used")
+
+
+async def _free_number(db: AsyncSession, school_id: int, year: AcademicYear) -> str:
+    """The next automatic number, stepping over any the school already typed by hand."""
+    while True:
+        number = await finance.next_number(db, school_id, year, "ELV")
+        if not await _taken(db, school_id, Student.internal_number, number, None):
+            return number
 
 
 def _contact(c: Contact) -> dict:
@@ -69,6 +99,7 @@ async def create_student(data: StudentIn, m: Me = Depends(current_me), db: Async
     if room is None:
         raise NotFound("classroom_not_found")
     year = await db.get(AcademicYear, room.year_id)
+    await _check_numbers(db, m.school_id, data.internal_number, data.matricule_mena)
     if data.family_id is not None:
         family = await db.scalar(select(Family).where(Family.id == data.family_id, Family.school_id == m.school_id))
         if family is None:
@@ -80,7 +111,7 @@ async def create_student(data: StudentIn, m: Me = Depends(current_me), db: Async
     for c in data.contacts:
         await _add_contact(db, m.school_id, family.id, c)
     student = Student(
-        school_id=m.school_id, family_id=family.id, internal_number=await finance.next_number(db, m.school_id, year, "ELV"), matricule_mena=data.matricule_mena,
+        school_id=m.school_id, family_id=family.id, internal_number=data.internal_number or await _free_number(db, m.school_id, year), matricule_mena=data.matricule_mena,
         last_name=data.last_name.strip().upper(), first_names=data.first_names.strip(), sex=data.sex, birth_date=data.birth_date, birth_place=data.birth_place, assigned=data.assigned,
     )
     db.add(student)
@@ -88,7 +119,7 @@ async def create_student(data: StudentIn, m: Me = Depends(current_me), db: Async
         await db.flush()
     except IntegrityError:
         await db.rollback()
-        raise Conflict("matricule_already_used") from None
+        raise Conflict("student_number_taken") from None  # two people typed the same number at the same moment
     enr = await _enroll(db, m, student, data.enrollment)
     db.add(AuditLog(school_id=m.school_id, actor_id=m.staff.id, action="student.created", entity="student", entity_id=student.id))
     await db.commit()
@@ -128,6 +159,31 @@ async def student_detail(student_id: int, m: Me = Depends(current_me), db: Async
         **_student(s), "contacts": [_contact(c) for c in contacts], "siblings": [{"id": x.id, "name": f"{x.last_name} {x.first_names}"} for x in siblings],
         "enrollments": [{"id": e.id, "year_id": e.year_id, "classroom": c.name, "level": c.level, "status": e.status, "options": e.options} for e, c in rows],
     }
+
+
+@router.put("/students/{student_id}/numbers")
+async def set_numbers(student_id: int, data: StudentNumbersIn, m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> dict:
+    m.require_role("director", "secretary")
+    s = await db.scalar(select(Student).where(Student.id == student_id, Student.school_id == m.school_id))
+    if s is None:
+        raise NotFound("student_not_found")
+    sent = data.model_fields_set
+    if "internal_number" in sent and data.internal_number is None:
+        raise BadRequest("student_number_format", "Le numéro de l'élève ne peut pas être vide.")
+    await _check_numbers(db, m.school_id, data.internal_number if "internal_number" in sent else None, data.matricule_mena if "matricule_mena" in sent else None, s.id)
+    before = {"internal_number": s.internal_number, "matricule_mena": s.matricule_mena}
+    if "internal_number" in sent:
+        s.internal_number = data.internal_number
+    if "matricule_mena" in sent:
+        s.matricule_mena = data.matricule_mena
+    db.add(AuditLog(school_id=m.school_id, actor_id=m.staff.id, action="student.numbers", entity="student", entity_id=s.id,
+                    detail={"before": before, "after": {"internal_number": s.internal_number, "matricule_mena": s.matricule_mena}}))
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise Conflict("student_number_taken") from None
+    return _student(s)
 
 
 @router.post("/students/{student_id}/contacts", status_code=201)

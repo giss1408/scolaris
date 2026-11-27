@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'core/logo.dart';
 import 'core/pending_location.dart';
+import 'core/school_color.dart';
 import 'core/session.dart';
 import 'features/admin/admin_pages.dart';
 import 'features/auth/login_page.dart';
@@ -16,6 +17,7 @@ import 'features/home/shell_page.dart';
 import 'features/money/reminders_page.dart';
 import 'features/timetable/timetable_pages.dart';
 import 'features/parent/parent_pages.dart';
+import 'features/setup/calendar_page.dart';
 import 'features/setup/class_teachers_page.dart';
 import 'features/setup/subjects_page.dart';
 import 'features/money/receipt_page.dart';
@@ -97,12 +99,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/messages', builder: (_, __) => const MessagesPage()),
       GoRoute(path: '/billing', builder: (_, __) => const BillingPage()),
       GoRoute(path: '/parent', builder: (_, __) => const ParentShell()),
-      GoRoute(path: '/parent/child/:id', builder: (_, s) => ChildPage(enrollmentId: int.parse(s.pathParameters['id']!), name: s.uri.queryParameters['name'] ?? '')),
-      GoRoute(path: '/parent/child/:id/timetable', builder: (_, s) => ChildTimetablePage(enrollmentId: int.parse(s.pathParameters['id']!), name: s.uri.queryParameters['name'] ?? '')),
-      GoRoute(path: '/parent/report/:id', builder: (_, s) => ReportCardPage(enrollmentId: int.parse(s.pathParameters['id']!), period: int.tryParse(s.uri.queryParameters['period'] ?? '') ?? 1, parent: true)),
+      GoRoute(path: '/parent/child/:id', builder: (_, s) => SchoolTheme(enrollmentId: int.parse(s.pathParameters['id']!), child: ChildPage(enrollmentId: int.parse(s.pathParameters['id']!), name: s.uri.queryParameters['name'] ?? ''))),
+      GoRoute(path: '/parent/child/:id/timetable', builder: (_, s) => SchoolTheme(enrollmentId: int.parse(s.pathParameters['id']!), child: ChildTimetablePage(enrollmentId: int.parse(s.pathParameters['id']!), name: s.uri.queryParameters['name'] ?? ''))),
+      GoRoute(path: '/parent/report/:id', builder: (_, s) => SchoolTheme(enrollmentId: int.parse(s.pathParameters['id']!), child: ReportCardPage(enrollmentId: int.parse(s.pathParameters['id']!), period: int.tryParse(s.uri.queryParameters['period'] ?? '') ?? 1, parent: true))),
       GoRoute(path: '/cancellations', builder: (_, __) => const CancelledCoursesPage()),
       GoRoute(path: '/reminders', builder: (_, __) => const RemindersPage()),
       GoRoute(path: '/subjects', builder: (_, __) => const SubjectsPage()),
+      GoRoute(path: '/calendar', builder: (_, __) => const CalendarPage()),
       GoRoute(path: '/team', builder: (_, __) => const TeamPage()),
     ],
   );

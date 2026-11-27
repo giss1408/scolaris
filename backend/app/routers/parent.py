@@ -49,12 +49,12 @@ async def children(me: ParentMe = Depends(current_parent), db: AsyncSession = De
     out = []
     for enr, st, room, year, school in rows:
         if school.status == "blocked":  # the school's service is suspended: she is told so, nothing else is shown
-            out.append({"enrollment_id": enr.id, "name": f"{st.first_names} {st.last_name}", "school": school.name, "school_id": school.id, "has_logo": school.logo is not None, "logo_version": _logo_version(school),
+            out.append({"enrollment_id": enr.id, "name": f"{st.first_names} {st.last_name}", "school": school.name, "school_id": school.id, "has_logo": school.logo is not None, "logo_version": _logo_version(school), "color": school.color,
                         "classroom": room.name, "year": year.label, "blocked": True, "balance": {"remaining": 0, "overdue": 0, "total_due": 0}})
             continue
         _, acct = await finance.account(db, enr.school_id, enr.id, today)
         out.append({
-            "enrollment_id": enr.id, "name": f"{st.first_names} {st.last_name}", "school": school.name, "school_id": school.id, "has_logo": school.logo is not None, "logo_version": _logo_version(school), "classroom": room.name, "year": year.label,
+            "enrollment_id": enr.id, "name": f"{st.first_names} {st.last_name}", "school": school.name, "school_id": school.id, "has_logo": school.logo is not None, "logo_version": _logo_version(school), "color": school.color, "classroom": room.name, "year": year.label,
             "balance": {"remaining": acct.remaining, "overdue": acct.overdue, "total_due": acct.total_due},
         })
     return out
@@ -100,7 +100,9 @@ async def timetable(enrollment_id: int, me: ParentMe = Depends(current_parent), 
 
     from app.routers.timetable import cancellations_json
 
-    return {"slots": await slots_json(db, enr.school_id, TimetableSlot.classroom_id == enr.classroom_id),
+    from app.services import school_calendar
+
+    return {**await school_calendar.calendar_of(db, enr.school_id), "slots": await slots_json(db, enr.school_id, TimetableSlot.classroom_id == enr.classroom_id),
             "cancellations": await cancellations_json(db, enr.school_id, TimetableSlot.classroom_id == enr.classroom_id, viewer_role=None)}
 
 
@@ -131,6 +133,9 @@ async def report_absence(enrollment_id: int, data: AbsenceReportIn, me: ParentMe
         raise BadRequest("day_out_of_range", "Choisissez un jour entre les 3 derniers jours et les 14 prochains.")
     if data.day.isoweekday() == 7:
         raise BadRequest("no_school_on_sunday", "Il n'y a pas classe le dimanche.")
+    from app.services import school_calendar
+
+    await school_calendar.require_school_day(db, enr.school_id, data.day)
     note = (data.note or "").strip() or None
     if data.reason == "autre" and (note is None or len(note) < 3):
         raise BadRequest("note_required", "Précisez le motif.")

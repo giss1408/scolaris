@@ -12,6 +12,7 @@ import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../money/pay_sheet.dart';
+import 'numbers_sheet.dart';
 
 class StudentDetailPage extends ConsumerWidget {
   const StudentDetailPage({super.key, required this.studentId, required this.enrollmentId, required this.classroom});
@@ -35,6 +36,18 @@ class StudentDetailPage extends ConsumerWidget {
           },
           child: ListView(padding: const EdgeInsets.all(Space.md), children: [
             _Header(s),
+            if (me.canEnrol)
+              Center(
+                child: TextButton.icon(
+                  onPressed: () async {
+                    if (await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => NumbersSheet(studentId: s.id, internalNumber: s.internalNumber, matricule: s.matricule)) == true) {
+                      ref.invalidate(studentProvider(key));
+                    }
+                  },
+                  icon: const Icon(Icons.badge_outlined),
+                  label: const Text(S.editNumbers),
+                ),
+              ),
             const SizedBox(height: Space.md),
             if (s.contacts.isNotEmpty) _QuickActions(s.contacts.firstWhere((c) => c.financial, orElse: () => s.contacts.first)),
             if (me.canCollect) ...[
@@ -123,7 +136,7 @@ class _ContactCard extends ConsumerWidget {
         title: c.name,
         subtitle: '${S.relationLabel(c.relation)} · ${c.phone}',
         trailing: Wrap(spacing: 4, children: [
-          if (c.financial) const Tooltip(message: S.financialResp, child: Icon(Icons.account_balance_wallet_outlined, size: 20, color: Palette.accent)),
+          if (c.financial) Tooltip(message: S.financialResp, child: Icon(Icons.account_balance_wallet_outlined, size: 20, color: Theme.of(context).colorScheme.primary)),
           if (c.optin) const Tooltip(message: 'Accepte WhatsApp', child: Icon(Icons.mark_chat_read_outlined, size: 20, color: Palette.success)),
         ]),
       );
@@ -221,7 +234,7 @@ class _History extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.sm),
                   child: RowCard(
-                    leading: Icon(p.isCreditNote ? Icons.undo : Icons.receipt_long_outlined, color: p.isCreditNote ? Palette.danger : Palette.accent),
+                    leading: Icon(p.isCreditNote ? Icons.undo : Icons.receipt_long_outlined, color: p.isCreditNote ? Palette.danger : Theme.of(context).colorScheme.primary),
                     title: '${formatFcfa(p.amount)} · ${S.methodLabel(p.method)}',
                     subtitle: '${p.receipt} · ${formatDate(p.paidAt)}',
                     trailing: p.cancelled ? const StatusBadge(S.cancelledBadge, tone: Tone.danger, icon: Icons.block) : const Icon(Icons.chevron_right),
@@ -229,7 +242,7 @@ class _History extends ConsumerWidget {
                   ),
                 ),
               for (final x in d.discounts)
-                Padding(padding: const EdgeInsets.only(bottom: Space.sm), child: RowCard(leading: const Icon(Icons.percent_outlined, color: Palette.accent), title: 'Réduction ${formatFcfa(x.amount)}', subtitle: '${x.kind} · ${x.reason}')),
+                Padding(padding: const EdgeInsets.only(bottom: Space.sm), child: RowCard(leading: Icon(Icons.percent_outlined, color: Theme.of(context).colorScheme.primary), title: 'Réduction ${formatFcfa(x.amount)}', subtitle: '${x.kind} · ${x.reason}')),
             ]),
       orElse: () => const SizedBox.shrink(),
     );

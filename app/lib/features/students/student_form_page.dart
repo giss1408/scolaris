@@ -26,6 +26,7 @@ class _StudentFormPageState extends ConsumerState<StudentFormPage> {
   final _first = TextEditingController();
   final _place = TextEditingController();
   final _matricule = TextEditingController();
+  final _number = TextEditingController();
   final _parent = TextEditingController();
   final _phone = TextEditingController();
   int _step = 0;
@@ -41,7 +42,7 @@ class _StudentFormPageState extends ConsumerState<StudentFormPage> {
 
   @override
   void dispose() {
-    for (final c in [_last, _first, _place, _matricule, _parent, _phone]) {
+    for (final c in [_last, _first, _place, _matricule, _number, _parent, _phone]) {
       c.dispose();
     }
     super.dispose();
@@ -72,7 +73,7 @@ class _StudentFormPageState extends ConsumerState<StudentFormPage> {
     });
     try {
       final s = await ref.read(repoProvider).createStudent(NewStudent(
-            lastName: _last.text, firstNames: _first.text, sex: _sex, classroomId: _room!.id, birthDate: _birth, birthPlace: _place.text, matricule: _matricule.text,
+            lastName: _last.text, firstNames: _first.text, sex: _sex, classroomId: _room!.id, birthDate: _birth, birthPlace: _place.text, matricule: _matricule.text, internalNumber: _number.text,
             assigned: _assigned, options: _options.toList(), parentName: _parent.text, parentPhone: _phone.text, relation: _relation, optin: _optin,
           ));
       ref.invalidate(dashboardProvider);
@@ -98,7 +99,7 @@ class _StudentFormPageState extends ConsumerState<StudentFormPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            ClipRRect(borderRadius: BorderRadius.circular(Radii.pill), child: LinearProgressIndicator(value: (_step + 1) / 4, minHeight: 6, backgroundColor: Palette.line, color: Palette.accent)),
+            ClipRRect(borderRadius: BorderRadius.circular(Radii.pill), child: LinearProgressIndicator(value: (_step + 1) / 4, minHeight: 6, backgroundColor: Palette.line, color: Theme.of(context).colorScheme.primary)),
             const SizedBox(height: Space.sm),
             Text('${S.step(_step + 1, 4)} · ${titles[_step]}', style: t.labelMedium),
           ]),
@@ -145,6 +146,8 @@ class _StudentFormPageState extends ConsumerState<StudentFormPage> {
           ),
           const SizedBox(height: Space.md),
           TextFormField(controller: _place, textCapitalization: TextCapitalization.words, textInputAction: TextInputAction.next, decoration: const InputDecoration(labelText: S.birthPlace)),
+          const SizedBox(height: Space.md),
+          TextFormField(controller: _number, maxLength: 20, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: S.schoolNumber, helperText: S.schoolNumberHelp, counterText: '')),
           const SizedBox(height: Space.md),
           TextFormField(controller: _matricule, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: S.matricule, helperText: S.matriculeHelp)),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text(S.assignedByState), value: _assigned, onChanged: (v) => setState(() => _assigned = v)),

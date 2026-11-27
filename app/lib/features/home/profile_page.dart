@@ -8,6 +8,7 @@ import '../../core/errors.dart';
 import '../../core/providers.dart';
 import '../../core/repo.dart';
 import '../../core/school_logo.dart';
+import '../setup/color_sheet.dart';
 import '../setup/logo_sheet.dart';
 import '../setup/whatsapp_number_sheet.dart';
 import '../../core/session.dart';
@@ -47,6 +48,8 @@ class ProfilePage extends ConsumerWidget {
             SettingsRow(icon: Icons.group_outlined, label: S.team, onTap: () => context.push('/team')),
             SettingsRow(icon: Icons.chat_outlined, label: S.schoolWhatsapp, value: me.whatsappPhone ?? S.noWhatsappNumber, onTap: () => showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const WhatsappNumberSheet())),
             SettingsRow(icon: Icons.image_outlined, label: S.schoolLogo, value: me.hasLogo ? 'Défini' : 'Aucun', onTap: () => showModalBottomSheet<void>(context: context, builder: (_) => const LogoSheet())),
+            SettingsRow(icon: Icons.palette_outlined, label: S.appColor, value: me.color ?? S.colorDefault, onTap: () => showModalBottomSheet<void>(context: context, isScrollControlled: true, builder: (_) => const ColorSheet())),
+            SettingsRow(icon: Icons.beach_access_outlined, label: S.noClassDays, onTap: () => context.push('/calendar')),
           ]),
         if (me.isDirector)
           Padding(

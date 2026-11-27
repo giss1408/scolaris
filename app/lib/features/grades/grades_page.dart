@@ -41,7 +41,7 @@ class GradesPage extends ConsumerWidget {
               if (i == 0) return Text(S.pickClass, style: Theme.of(context).textTheme.labelMedium);
               final r = list[i - 1];
               return RowCard(
-                leading: const Icon(Icons.menu_book_outlined, color: Palette.accent),
+                leading: Icon(Icons.menu_book_outlined, color: Theme.of(context).colorScheme.primary),
                 title: r.name,
                 subtitle: 'Niveau ${r.level}',
                 trailing: r.isHead ? const StatusBadge(S.headTeacher, tone: Tone.info, icon: Icons.star_outline) : const Icon(Icons.chevron_right),
