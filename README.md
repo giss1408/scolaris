@@ -24,7 +24,7 @@ Mobile Money payment links and webhooks (an aggregator account: CinetPay, PayDun
 
 ## Layout
 - `backend/`: FastAPI + Postgres (Alembic). `make test` needs a Postgres on localhost:5440 (`docker run -d -p 5440:5432 -e POSTGRES_USER=scolaris -e POSTGRES_PASSWORD=scolaris -e POSTGRES_DB=scolaris postgres:17-alpine`).
-- `app/`: Flutter app for the school's staff (`flutter run --dart-define-from-file=env/staging.json`). `flutter test`, `flutter analyze`.
+- `app/`: Flutter app for the school's staff, parents and the team, on phones and in the browser (`flutter run --dart-define-from-file=env/staging.json`). `flutter test`, `flutter analyze`, `flutter test --platform chrome test/web`.
 - `brand/`: logo (SVG); `app/tool/` renders the launcher icons.
 - `compose.platform.yaml`, `platform.env.defaults`: deployment on the platform.
 
@@ -38,6 +38,22 @@ make up
 bash platform/tests/e2e_scolaris.sh       # real chain: auth -> director -> scolaris -> the app's Dart code
 ```
 First school: `docker exec scolaris-web python -m app.cli create-school --name ... --director-name ... --director-phone ... --year 2026-2027 --starts 2026-09-14 --ends 2027-06-30`, then the platform team sends the WhatsApp activation code from the auth back office.
+
+## In the browser
+The same Flutter app, served at `http://scolaris.localhost:8080` by the `scolaris-site` container. The shared Caddy puts the app, its API (`/api`) and sign-in (`/auth`) on that one address, so neither service allows calls from other sites (no CORS).
+```
+make up                                    # builds the API and the site (the web build runs inside Docker, several minutes the first time)
+cp deploy/web.caddy ../platform/infra/conf.d/scolaris-web.caddy
+(cd ../platform/infra && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile)
+bash ../platform/tests/test_web_hosts.sh scolaris      # what the web address lets through
+bash ../platform/tests/e2e_scolaris_web.sh             # real-browser journey (HEADFUL=1 to watch it)
+```
+- Build alone: `app/tool/build_web.sh` (addresses in `app/env/web.json`). Everything the page loads comes from our own server: CanvasKit and the Roboto font are inside the build.
+- **Sign-in lasts as long as the browser tab** (staff, parents, team): a reload keeps it, a new or duplicated tab asks again. A browser's "reopen closed tab" may bring it back: on a shared computer, use the sign-out button.
+- A first visit downloads about 2.3 MB (measured 2026-11-27); later visits only check for changes.
+- Computers show the app in a centred column. Calling from a computer needs an application able to call.
+- Characters that Roboto does not have (typed by a user, for example emoji) show as an empty box in the browser.
+- Not done: public host, HTTPS and HSTS (go-live), offline use, push notifications, a test on real phones and in Safari.
 
 ## Roles and permissions
 Enforced by the server on every request (the app only hides what a role can never do). Every row of data belongs to one school.

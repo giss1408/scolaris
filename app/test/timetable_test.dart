@@ -26,6 +26,16 @@ void main() {
   Widget week({DateTime? now, List<Slot>? data, bool teacher = true, void Function(Slot)? onDelete}) =>
       Scaffold(body: WeekView(slots: data ?? slots, now: now ?? monday, showTeacher: teacher, onDelete: onDelete));
 
+  testWidgets('the day buttons are not squashed: full height, label in the middle', (t) async {
+    phone(t);
+    await t.pumpWidget(harness(week(), me: meWith('teacher')));
+    await t.pumpAndSettle();
+    final chip = find.byType(ChoiceChip).first;
+    expect(t.getSize(chip).height, greaterThanOrEqualTo(40));
+    final label = find.descendant(of: chip, matching: find.byType(Text));
+    expect((t.getCenter(label).dy - t.getCenter(chip).dy).abs(), lessThan(1));
+  });
+
   testWidgets('the week opens on today, shows the period in progress and the next one', (t) async {
     phone(t);
     await t.pumpWidget(harness(week(), me: meWith('director')));

@@ -44,3 +44,6 @@ jobs:
         with:
           flutter-version: "3.24.2"
       - run: cd app && flutter pub get && flutter analyze && flutter test
+      # The browser-only code (tab sign-in) runs in a real Chrome; then the web build itself.
+      - run: cd app && flutter test --platform chrome test/web
+      - run: cd app && bash tool/build_web.sh

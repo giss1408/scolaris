@@ -94,7 +94,8 @@ class _WeekViewState extends State<WeekView> {
       ),
       SizedBox(
         height: 56,
-        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.all(Space.md), children: [
+        // only a little space above and below: more would squash the buttons (56 px leaves them their full 48)
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.xs), children: [
           for (var d = 1; d <= 6; d++)
             Padding(
               padding: const EdgeInsets.only(right: Space.sm),
