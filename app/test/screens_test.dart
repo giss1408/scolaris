@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:scolaris/core/strings.dart';
 import 'package:scolaris/core/errors.dart';
 import 'package:scolaris/core/session.dart';
 import 'package:scolaris/features/auth/login_page.dart';
@@ -14,6 +15,16 @@ import 'package:scolaris/features/students/students_page.dart';
 import 'helpers.dart';
 
 void main() {
+  // A role added on the server later: an installed app shows nothing it was never allowed to show, and does not crash.
+  testWidgets('a role this build does not know gets the profile and nothing else', (tester) async {
+    await tester.pumpWidget(harness(const ShellPage(), me: meWith('regional_manager')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text(S.tabStudents), findsNothing);
+    expect(find.text(S.messagesLog), findsNothing);
+    expect(find.text('regional_manager'), findsOneWidget);
+  });
+
   // A tall phone so lazily built lists show everything the test looks for.
   void phone(WidgetTester t, {double h = 2000}) => t.view
     ..physicalSize = Size(390, h)

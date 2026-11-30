@@ -34,6 +34,9 @@ class Me {
   bool get blocked => banner?.level == 'blocked';
 
   bool get isDirector => role == 'director';
+
+  /// The school office. Listed role by role: a role this build does not know sees no staff area.
+  bool get isOffice => isDirector || role == 'accountant' || role == 'secretary';
   bool get canCollect => role == 'director' || role == 'accountant';
   bool get canEnrol => role == 'director' || role == 'secretary';
   bool get canGrade => role == 'director' || role == 'secretary' || role == 'teacher';

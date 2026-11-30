@@ -35,7 +35,7 @@ class _ShellPageState extends ConsumerState<ShellPage> {
   /// Tabs by role: the accountant works with money, the teacher with grades, the secretary with both students and grades.
   List<_Tab> _tabs(Me me) => [
         if (me.canCollect) _Tab(S.tabHome, Icons.dashboard_outlined, Icons.dashboard, (go) => DashboardPage(goTo: go)),
-        if (me.role != 'teacher') _Tab(S.tabStudents, Icons.groups_outlined, Icons.groups, (_) => const StudentsPage()),
+        if (me.isOffice) _Tab(S.tabStudents, Icons.groups_outlined, Icons.groups, (_) => const StudentsPage()),
         if (me.canCollect) _Tab(S.tabArrears, Icons.warning_amber_outlined, Icons.warning_amber, (_) => const ArrearsPage()),
         if (me.canGrade) _Tab(S.tabGrades, Icons.menu_book_outlined, Icons.menu_book, (_) => const GradesPage()),
         if (me.role == 'teacher') _Tab(S.tabSchedule, Icons.calendar_view_week_outlined, Icons.calendar_view_week, (_) => const MyWeekPage()),
@@ -53,6 +53,8 @@ class _ShellPageState extends ConsumerState<ShellPage> {
     final content = IndexedStack(index: index, children: [for (final t in tabs) t.builder(goTo)]);
     final b = me.banner;
     final body = b == null || b.level == 'info' ? content : Column(children: [SafeArea(bottom: false, child: BillingBannerBar(banner: b, onTap: () => context.push('/billing'))), Expanded(child: content)]);
+    // A navigation bar needs two entries; a role this build does not know has only its profile.
+    if (tabs.length < 2) return Scaffold(body: body);
     if (wide) {
       return Scaffold(
         body: Row(children: [
