@@ -7,9 +7,12 @@ services:
       context: ./backend
       additional_contexts:
         kit: ../platform/kit
-    image: scolaris-backend:local
+    image: ${SCOLARIS_IMAGE:-scolaris-backend:local}
     container_name: scolaris-web
     env_file: .env.platform
+    # 0 only for a rollback (platform/infra/scripts/deploy.sh): an older image cannot migrate a newer database
+    environment:
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-1}
     restart: unless-stopped
     networks: [infra_net]
     mem_limit: 512m
@@ -25,7 +28,7 @@ services:
     build:
       context: ./app
       dockerfile: Dockerfile.web
-    image: scolaris-site:local
+    image: ${SCOLARIS_SITE_IMAGE:-scolaris-site:local}
     container_name: scolaris-site
     restart: unless-stopped
     networks: [infra_net]
