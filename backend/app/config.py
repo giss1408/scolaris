@@ -6,6 +6,8 @@ from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from regisse_kit.db_url import to_asyncpg_url
 
+from app.app_config import parse_app_config
+
 
 class Settings(BaseSettings):
     """Everything comes from the environment (`.env.platform` on the platform, `.env` locally)."""
@@ -46,6 +48,9 @@ class Settings(BaseSettings):
     scheduler: bool | None = None
     scheduler_seconds: int = 60
 
+    # What installed apps ask at startup (minimum build, feature switches): JSON, see platform/docs/app-config.md. Empty: no limits.
+    app_config: str = ""
+
     # Platform admins (the Scolaris team) sign in at auth with the `admin` app and an authenticator code.
     admin_audience_app: str = "admin"
 
@@ -58,6 +63,12 @@ class Settings(BaseSettings):
             return base64.b64encode(bytes.fromhex(v)).decode()
         if len(base64.b64decode(v)) != 32:
             raise ValueError("must be 32 random bytes (base64) or 64 hex characters")
+        return v
+
+    @field_validator("app_config")
+    @classmethod
+    def _app_config(cls, v: str) -> str:
+        parse_app_config(v)
         return v
 
     @field_validator("database_url")
