@@ -47,3 +47,40 @@ jobs:
       # The browser-only code (tab sign-in) runs in a real Chrome; then the web build itself.
       - run: cd app && flutter test --platform chrome test/web
       - run: cd app && bash tool/build_web.sh
+
+  # The images the servers run (platform/infra/scripts/deploy.sh pulls them by this repository's commit). Only from main, only after the tests.
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend, app]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      BACKEND_IMAGE: ghcr.io/giss1408/scolaris-backend:${{ github.sha }}
+      SITE_IMAGE: ghcr.io/giss1408/scolaris-site:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: scolaris
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/regisse-platform
+          path: platform
+          token: ${{ secrets.PLATFORM_READ_TOKEN || github.token }}
+      - name: Build
+        run: |
+          label="org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+          docker build -t "$BACKEND_IMAGE" --build-context kit=platform/kit --label "$label" scolaris/backend
+          docker build -t "$SITE_IMAGE" -f scolaris/app/Dockerfile.web --label "$label" scolaris/app
+      - name: No settings file or key inside
+        run: |
+          platform/infra/scripts/check-image.sh "$BACKEND_IMAGE"
+          platform/infra/scripts/check-image.sh "$SITE_IMAGE"
+      - name: Publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$BACKEND_IMAGE"
+          docker push "$SITE_IMAGE"
