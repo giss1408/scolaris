@@ -1,1 +1,4 @@
-{ "API_BASE_URL": "https://scolaris-api.regisse.com", "AUTH_BASE_URL": "https://auth-api.regisse.com" }
+{
+  "API_BASE_URL": "https://scolaris-api.staging.regisse.com",
+  "AUTH_BASE_URL": "https://auth-api.staging.regisse.com"
+}

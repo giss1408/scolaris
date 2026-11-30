@@ -1,8 +1,7 @@
 # Scolaris in the browser: one address for the app, its API and sign-in, so no other site is ever allowed to call them (no CORS).
-# Install: cp scolaris/deploy/web.caddy platform/infra/conf.d/scolaris-web.caddy
-#          cd platform/infra && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+# Install: scolaris/deploy/install-web.sh (puts the platform's domain in place of the local names, writes platform/infra/conf.d/
+#          scolaris-web.caddy and reloads the proxy).
 # Check:   bash platform/tests/test_web_hosts.sh scolaris
-# Production: host scolaris.regisse.com without the http:// prefix, and the real API host names in the two `header_up Host` lines.
 http://scolaris.localhost {
 	encode zstd gzip
 	# `route` keeps the order written here: the first block that matches answers.
