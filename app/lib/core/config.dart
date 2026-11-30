@@ -8,4 +8,8 @@ abstract final class Config {
   static const product = 'scolaris';
   static const authApp = 'staff';
   static const version = '0.1.0';
+
+  /// Keep the default equal to the build number of `version:` in pubspec.yaml. A release built with `--build-number=N` also passes
+  /// `--dart-define=APP_BUILD=N`.
+  static const buildNumber = int.fromEnvironment('APP_BUILD', defaultValue: 1);
 }

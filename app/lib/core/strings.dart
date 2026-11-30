@@ -2,6 +2,10 @@
 abstract final class S {
   static const appName = 'Scolaris';
   static const retry = 'Réessayer';
+  static const updateTitle = 'Mise à jour nécessaire';
+  static const updateMessage = "Cette version n'est plus prise en charge. Installez la nouvelle version pour continuer.";
+  static const updateReload = "Cette version n'est plus prise en charge. Rechargez la page pour continuer.";
+  static const updateButton = 'Mettre à jour';
   static const cancel = 'Annuler';
   static const confirm = 'Confirmer';
   static const save = 'Enregistrer';
