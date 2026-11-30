@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/config.dart';
 import '../../core/errors.dart';
 import '../../core/providers.dart';
+import '../../core/remote_config.dart';
 import '../../core/repo.dart';
 import '../../core/school_logo.dart';
 import '../setup/color_sheet.dart';
@@ -71,9 +72,9 @@ class ProfilePage extends ConsumerWidget {
               ),
             ),
           ),
-        if (me.role != 'teacher')
+        if (me.role != 'teacher' && (RemoteConfigScope.of(context).isEnabled('messages') || me.isDirector || me.role == 'secretary'))
           SettingsGroup(title: 'Communication', children: [
-            SettingsRow(icon: Icons.mark_chat_read_outlined, label: S.messagesLog, value: me.messagesToSend > 0 ? S.toSendCount(me.messagesToSend) : null, onTap: () => context.push('/messages')),
+            if (RemoteConfigScope.of(context).isEnabled('messages')) SettingsRow(icon: Icons.mark_chat_read_outlined, label: S.messagesLog, value: me.messagesToSend > 0 ? S.toSendCount(me.messagesToSend) : null, onTap: () => context.push('/messages')),
             if (me.isDirector || me.role == 'secretary') SettingsRow(icon: Icons.workspace_premium_outlined, label: S.subscription, value: me.banner == null || me.banner!.level == 'info' ? null : me.banner!.title, onTap: () => context.push('/billing')),
           ]),
         if (me.isDirector)
