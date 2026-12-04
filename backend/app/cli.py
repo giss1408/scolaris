@@ -1,5 +1,5 @@
 """Platform-team commands. The first director of a school is created here (not through the API): the platform team enrols her at auth,
-then sends her the WhatsApp activation code from the auth back office.
+then sends her the WhatsApp activation code (team space, "Codes à envoyer"). The team's "Nouvelle école" screen does the same.
 
     python -m app.cli create-school --name "Groupe Scolaire Les Palmiers" --city Abidjan --kind prive_laic \
         --director-name "Awa Koné" --director-phone 0701020304 --year 2026-2027 --starts 2026-09-14 --ends 2027-06-30
@@ -7,28 +7,19 @@ then sends her the WhatsApp activation code from the auth back office.
 
 import argparse
 import asyncio
-from datetime import date
 
-from regisse_kit.phone import normalize_ci_phone
-
-from app.config import get_settings
 from app.db import SessionLocal
-from app.models import AcademicYear, AuditLog, School, StaffMember
-from app.services import auth_client
+from app.schemas import SchoolIn
+from app.services import schools
 
 
 async def create_school(a: argparse.Namespace) -> None:
-    phone = normalize_ci_phone(a.director_phone, allow_test_numbers=get_settings().test_numbers)
-    uid = await auth_client.enrol_staff(phone=phone, display_name=a.director_name, role="director")
+    data = SchoolIn(name=a.name, kind=a.kind, city=a.city, code_mena=a.code_mena, phone=a.phone, director_name=a.director_name,
+                    director_phone=a.director_phone, year=a.year, starts_on=a.starts, ends_on=a.ends)
     async with SessionLocal() as db:
-        school = School(name=a.name, kind=a.kind, city=a.city, code_mena=a.code_mena, phone=a.phone)
-        db.add(school)
-        await db.flush()
-        db.add(StaffMember(school_id=school.id, auth_user_id=uid, display_name=a.director_name, role="director"))
-        db.add(AcademicYear(school_id=school.id, label=a.year, starts_on=date.fromisoformat(a.starts), ends_on=date.fromisoformat(a.ends), is_current=True))
-        db.add(AuditLog(school_id=school.id, action="school.created", entity="school", detail={"by": "cli"}))
+        school = await schools.create_school(db, data, by="cli")
         await db.commit()
-        print(f"School {school.id} created. Director enrolled at auth: send her the WhatsApp activation code from the auth back office.")
+        print(f"School {school.id} created. Director enrolled at auth: send her the WhatsApp activation code (team space, Codes à envoyer).")
 
 
 def main() -> None:

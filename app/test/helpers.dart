@@ -322,6 +322,11 @@ class FakeRepo implements SchoolRepo {
     adminCalls.add('block $reason');
   }
   @override
+  Future<void> adminCreateSchool(NewSchool s) async {
+    if (adminError != null) throw adminError!;
+    adminCalls.add('school ${s.name}/${s.directorPhone}/${s.year}/${s.kind}');
+  }
+  @override
   Future<void> adminUnblock(int schoolId) async {
     if (stepUpOnce) {
       stepUpOnce = false;

@@ -22,7 +22,9 @@ class AdminHome extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(adminSchoolsProvider);
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => context.push('/admin/new-school'), icon: const Icon(Icons.add), label: const Text(S.newSchool)),
       appBar: AppBar(title: const Text(S.schools), actions: [
+          IconButton(tooltip: S.codesToSend, icon: const Icon(Icons.mark_chat_unread_outlined), onPressed: () => context.push('/admin/codes')),
           IconButton(tooltip: S.paymentNumbers, icon: const Icon(Icons.account_balance_wallet_outlined), onPressed: () => context.push('/admin/payment')),
           IconButton(tooltip: S.signOut, icon: const Icon(Icons.logout), onPressed: () => ref.read(sessionProvider.notifier).signOut()),
         ]),
@@ -37,7 +39,7 @@ class AdminHome extends ConsumerWidget {
             await ref.read(adminSchoolsProvider.future);
           },
           child: ListView.separated(
-            padding: const EdgeInsets.all(Space.md),
+            padding: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, 96), // the last school stays above the button
             itemCount: rows.length,
             separatorBuilder: (_, __) => const SizedBox(height: Space.sm),
             itemBuilder: (context, i) {

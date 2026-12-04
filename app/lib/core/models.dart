@@ -606,6 +606,13 @@ class BillingInfo {
 
 /// A school as the Scolaris team sees it.
 @immutable
+/// What the team fills in to open a school: the school, its first director and the current year.
+class NewSchool {
+  const NewSchool({required this.name, required this.kind, required this.directorName, required this.directorPhone, required this.year, required this.startsOn, required this.endsOn, this.city = '', this.codeMena = '', this.officePhone = ''});
+  final String name, kind, directorName, directorPhone, year, city, codeMena, officePhone;
+  final DateTime startsOn, endsOn;
+}
+
 class AdminSchool {
   const AdminSchool({required this.id, required this.name, required this.status, required this.reminders, required this.finalNotices, this.city, this.standing});
   final int id, reminders, finalNotices;

@@ -17,7 +17,9 @@ from app.deps import AdminMe, current_admin
 from app.errors import BadRequest, Conflict, NotFound
 from app.levels import PAYMENT_METHODS
 from app.models import PlatformAudit, PlatformConfig, PlatformPaymentMethod, School, SchoolNotice, SchoolNoticeSeen, StaffMember, Subscription, SubscriptionPayment
+from app.schemas import SchoolIn
 from app.services import saas_billing
+from app.services import schools as schools_service
 from app.services.reminders import money
 
 router = APIRouter(prefix="/v1/platform", tags=["platform"])
@@ -80,6 +82,16 @@ async def schools(admin: AdminMe = Depends(current_admin), db: AsyncSession = De
                     **await _notice_stats(db, s.id)})
     # the late ones first: that is what the team acts on
     return sorted(out, key=lambda r: (r["status"] != "blocked", not (r["subscription"] or {}).get("late", False), -(r["subscription"] or {}).get("oldest_late_days", 0), r["name"]))
+
+
+@router.post("/schools", status_code=201)
+async def create_school(data: SchoolIn, admin: AdminMe = Depends(current_admin), db: AsyncSession = Depends(get_session)) -> dict:
+    """A new school and its first director. She is a pending account until the team sends her the WhatsApp activation code."""
+    await admin.require_recent_password()
+    school = await schools_service.create_school(db, data, by="team")
+    _audit(db, admin, school.id, "school.created")
+    await db.commit()
+    return {"id": school.id, "name": school.name}
 
 
 @router.get("/schools/{school_id}")

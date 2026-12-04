@@ -301,6 +301,47 @@ abstract final class S {
 
   // Scolaris team (platform admin)
   static const imTeam = 'Équipe Scolaris';
+  static const newSchool = 'Nouvelle école';
+  static const createSchool = "Créer l'école";
+  static const codesToSend = 'Codes à envoyer';
+  static const theSchool = "L'école";
+  static const theDirector = 'Direction';
+  static const schoolName = "Nom de l'école";
+  static const city = 'Ville';
+  static const codeMena = 'Code MENA (facultatif)';
+  static const officePhone = "Téléphone de l'économat (facultatif)";
+  static const officePhoneHelp = 'Indiqué dans les relances aux familles.';
+  static const directorName = 'Nom du directeur ou de la directrice';
+  static const directorPhone = 'Téléphone du directeur ou de la directrice';
+  static const directorPhoneHelp = 'Son numéro WhatsApp, ex. 07 01 02 03 04. Il servira à se connecter.';
+  static const yearStarts = 'Rentrée';
+  static const yearEnds = "Fin de l'année";
+  static const yearDatesWrong = "La fin de l'année doit être après la rentrée.";
+  static const messageReady = 'Message prêt';
+  static const messageReadyHelp = 'WhatsApp va s’ouvrir avec le message. Envoyez-le depuis le numéro de l’équipe Scolaris. Un message préparé plus tôt pour cette personne ne marche plus.';
+  static const openWhatsapp = 'Ouvrir WhatsApp';
+  static const cannotOpenWhatsapp = "WhatsApp n'a pas pu s'ouvrir sur cet appareil.";
+  static const prepareMessage = 'Préparer le message';
+  static const newCode = 'Nouveau code';
+  static const alreadySent = 'Déjà envoyé';
+  static const reject = 'Refuser';
+  static const rejectTitle = 'Refuser ce numéro ?';
+  static const rejectHelp = "À utiliser si le numéro est faux ou sans WhatsApp. Le compte en attente est supprimé et le numéro libéré : l'école devra ajouter la personne à nouveau.";
+  static const rejectConfirm = 'Refuser le numéro';
+  static const noCodes = 'Aucun code à envoyer.';
+  static const noName = 'Sans nom';
+  static const close = 'Fermer';
+  static const schoolKinds = {'prive_laic': 'Privé laïc', 'prive_confessionnel': 'Privé confessionnel', 'public': 'Public'};
+  static String schoolYear(int first) => 'Année scolaire $first-${first + 1}';
+  static String schoolCreated(String name) => 'École créée : $name. Le code du directeur ou de la directrice attend dans « Codes à envoyer ».';
+  static String relayPurpose(String p) => switch (p) {
+        'activation' => 'Activation du compte',
+        'password_reset' => 'Mot de passe oublié',
+        'phone_change' => 'Nouveau numéro à confirmer',
+        'phone_change_alert' => 'Alerte à l’ancien numéro',
+        'phone_changed_notice' => 'Numéro changé : avis à l’ancien numéro',
+        _ => p,
+      };
   static const totpCode = "Code d'authentification";
   static const schools = 'Écoles';
   static const lateOnes = 'En retard';

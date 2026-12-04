@@ -72,8 +72,13 @@ class SessionState {
 final tokenStoreProvider = Provider<TokenStore>((_) => createTokenStore());
 final authDioProvider = Provider<Dio>((_) => Dio(BaseOptions(baseUrl: Config.authBase, connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 15))));
 final authServiceProvider = Provider<AuthService>((ref) => AuthService(ref.watch(authDioProvider)));
-final apiDioProvider = Provider<Dio>((ref) {
-  final dio = Dio(BaseOptions(baseUrl: Config.apiBase, connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 20)));
+final apiDioProvider = Provider<Dio>((ref) => _signed(ref, Config.apiBase));
+
+/// The auth service's routes that need a signed-in person (the team's activation queue). Sign-in itself uses [authDioProvider].
+final signedAuthDioProvider = Provider<Dio>((ref) => _signed(ref, Config.authBase));
+
+Dio _signed(Ref ref, String baseUrl) {
+  final dio = Dio(BaseOptions(baseUrl: baseUrl, connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 20)));
   final session = ref.read(sessionProvider.notifier);
   dio.interceptors.add(InterceptorsWrapper(
     onRequest: (o, h) {
@@ -98,7 +103,7 @@ final apiDioProvider = Provider<Dio>((ref) {
     },
   ));
   return dio;
-});
+}
 
 final sessionProvider = NotifierProvider<SessionController, SessionState>(SessionController.new);
 

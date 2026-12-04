@@ -7,6 +7,7 @@ import 'core/pending_location.dart';
 import 'core/school_color.dart';
 import 'core/session.dart';
 import 'features/admin/admin_pages.dart';
+import 'features/admin/onboarding_pages.dart';
 import 'features/auth/login_page.dart';
 import 'features/billing/billing_page.dart';
 import 'features/messages/messages_page.dart';
@@ -95,6 +96,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/grades/report/:id', builder: (_, s) => ReportCardPage(enrollmentId: int.parse(s.pathParameters['id']!), period: int.tryParse(s.uri.queryParameters['period'] ?? '') ?? 1)),
       GoRoute(path: '/admin', builder: (_, __) => const AdminHome()),
       GoRoute(path: '/admin/payment', builder: (_, __) => const PaymentInfoPage()),
+      GoRoute(path: '/admin/new-school', builder: (context, __) => NewSchoolPage(onCodes: () => context.pushReplacement('/admin/codes'))),
+      GoRoute(path: '/admin/codes', builder: (_, __) => const RelayQueuePage()),
       GoRoute(path: '/admin/schools/:id', builder: (_, s) => AdminSchoolPage(schoolId: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/messages', builder: (_, __) => const MessagesPage()),
       GoRoute(path: '/billing', builder: (_, __) => const BillingPage()),

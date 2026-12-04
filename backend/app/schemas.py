@@ -1,8 +1,8 @@
 from datetime import date, time
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.levels import ALL_LEVELS, CANCEL_REASONS, DISCOUNT_KINDS, EVAL_TYPES, FEE_KINDS, PAYMENT_METHODS
 
@@ -10,6 +10,26 @@ Level = Literal[tuple(ALL_LEVELS)]  # type: ignore[valid-type]
 FeeKind = Literal[tuple(FEE_KINDS)]  # type: ignore[valid-type]
 Method = Literal[tuple(PAYMENT_METHODS)]  # type: ignore[valid-type]
 DiscountKind = Literal[tuple(DISCOUNT_KINDS)]  # type: ignore[valid-type]
+
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+
+
+def _short(n: int):
+    return Annotated[str, StringConstraints(strip_whitespace=True, max_length=n)] | None
+
+
+class SchoolIn(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=160)]
+    kind: Literal["public", "prive_laic", "prive_confessionnel"] = "prive_laic"
+    city: _short(80) = None
+    code_mena: _short(40) = None
+    phone: _short(20) = None  # the economat line quoted in reminders
+    director_name: Name
+    director_phone: Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=32)]
+    year: str = Field(pattern=r"^\d{4}-\d{4}$")
+    starts_on: date
+    ends_on: date
 
 
 class YearIn(BaseModel):

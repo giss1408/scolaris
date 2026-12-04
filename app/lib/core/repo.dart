@@ -134,6 +134,7 @@ abstract class SchoolRepo {
   Future<void> adminSendNotice(int schoolId, String kind, {DateTime? blockOn, String? title, String? text});
   Future<void> adminBlock(int schoolId, String reason);
   Future<void> adminUnblock(int schoolId);
+  Future<void> adminCreateSchool(NewSchool school);
   Future<void> restoreSession(int slotId, DateTime date);
   Future<List<CancelledSession>> upcomingCancellations();
   Future<String> headcountCsv(int yearId);
@@ -541,4 +542,18 @@ class HttpRepo implements SchoolRepo {
 
   @override
   Future<void> adminUnblock(int schoolId) => _send<Object?>('POST', '/v1/platform/schools/$schoolId/unblock');
+
+  @override
+  Future<void> adminCreateSchool(NewSchool s) => _send<Object?>('POST', '/v1/platform/schools', body: {
+        'name': s.name,
+        'kind': s.kind,
+        if (s.city.isNotEmpty) 'city': s.city,
+        if (s.codeMena.isNotEmpty) 'code_mena': s.codeMena,
+        if (s.officePhone.isNotEmpty) 'phone': s.officePhone,
+        'director_name': s.directorName,
+        'director_phone': s.directorPhone,
+        'year': s.year,
+        'starts_on': isoDate(s.startsOn),
+        'ends_on': isoDate(s.endsOn),
+      });
 }
