@@ -16,7 +16,8 @@ Me meWith(String role, {int id = 1, String? whatsappPhone, int toSend = 0}) => M
     );
 
 class FakeSession extends SessionController {
-  FakeSession(this.me, {this.signInError, this.admin = false});
+  FakeSession(this.me, {this.signInError, this.admin = false, this.parent = false});
+  final bool parent;
   final Me? me;
   final AppError? signInError;
 
@@ -26,7 +27,7 @@ class FakeSession extends SessionController {
   final calls = <String>[];
 
   @override
-  SessionState build() => me == null && !admin ? const SessionState(SessionStatus.signedOut) : SessionState(SessionStatus.signedIn, me: me, admin: admin);
+  SessionState build() => me == null && !admin && !parent ? const SessionState(SessionStatus.signedOut) : SessionState(SessionStatus.signedIn, me: me, admin: admin, parent: parent);
 
   @override
   Future<void> signIn(String phone, String password, {bool parent = false, bool admin = false, String? totp}) async {
@@ -321,6 +322,10 @@ class FakeRepo implements SchoolRepo {
     if (adminError != null) throw adminError!;
     adminCalls.add('block $reason');
   }
+  /// Everything set up unless a test says otherwise: the card stays out of the other tests.
+  SetupStatus setup = const SetupStatus(classes: true, fees: true, students: true, team: true, subjects: true, whatsapp: true);
+  @override
+  Future<SetupStatus> setupStatus() async => setup;
   @override
   Future<void> adminCreateSchool(NewSchool s) async {
     if (adminError != null) throw adminError!;

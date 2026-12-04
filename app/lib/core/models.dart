@@ -613,6 +613,15 @@ class NewSchool {
   final DateTime startsOn, endsOn;
 }
 
+/// What a school has set up for its current year.
+class SetupStatus {
+  const SetupStatus({required this.classes, required this.fees, required this.students, required this.team, required this.subjects, required this.whatsapp});
+  final bool classes, fees, students, team, subjects, whatsapp;
+
+  factory SetupStatus.fromJson(Map<String, dynamic> j) => SetupStatus(
+      classes: j['classes'] as bool, fees: j['fees'] as bool, students: j['students'] as bool, team: j['team'] as bool, subjects: j['subjects'] as bool, whatsapp: j['whatsapp'] as bool);
+}
+
 class AdminSchool {
   const AdminSchool({required this.id, required this.name, required this.status, required this.reminders, required this.finalNotices, this.city, this.standing});
   final int id, reminders, finalNotices;

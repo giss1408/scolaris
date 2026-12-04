@@ -11,6 +11,7 @@ import '../../core/repo.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../help/help_page.dart';
 
 /// Search + list of the year's students, 50 at a time.
 class StudentsPage extends ConsumerStatefulWidget {
@@ -85,7 +86,7 @@ class _StudentsPageState extends ConsumerState<StudentsPage> {
     final me = ref.watch(meProvider);
     final searching = _search.text.trim().isNotEmpty;
     return Scaffold(
-      appBar: AppBar(title: const Text(S.tabStudents)),
+      appBar: AppBar(title: const Text(S.tabStudents), actions: const [HelpButton()]),
       floatingActionButton: me.canEnrol
           ? FloatingActionButton.extended(
               onPressed: () async {

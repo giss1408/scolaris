@@ -8,6 +8,8 @@ import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../help/help_page.dart';
+import 'first_steps_card.dart';
 import 'shell_page.dart';
 
 class DashboardPage extends ConsumerWidget {
@@ -20,7 +22,12 @@ class DashboardPage extends ConsumerWidget {
     final dash = ref.watch(dashboardProvider);
     final arrears = ref.watch(arrearsProvider);
     final t = Theme.of(context).textTheme;
+    // the director of a new school: what to do next, above everything (nothing while it loads or if it cannot be read)
+    final setup = me.isDirector ? ref.watch(setupStatusProvider).valueOrNull : null;
+    final guiding = setup != null && firstStepsOpen(setup);
+    final noPupilYet = guiding && !setup.students; // the money screen has nothing to show and its buttons would lead nowhere
     Future<void> refresh() async {
+      ref.invalidate(setupStatusProvider);
       ref.invalidate(dashboardProvider);
       ref.invalidate(arrearsProvider);
       await ref.read(dashboardProvider.future);
@@ -29,45 +36,51 @@ class DashboardPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(S.hello(me.name.split(' ').first)),
-        actions: [if (me.yearLabel != null) Padding(padding: const EdgeInsets.only(right: Space.md), child: Center(child: StatusBadge(me.yearLabel!, tone: Tone.info, icon: Icons.event_outlined)))],
+        actions: const [HelpButton()],
       ),
       body: RefreshIndicator(
         onRefresh: refresh,
         child: ListView(padding: const EdgeInsets.all(Space.md), children: [
-          Text(me.schoolName, style: t.bodyMedium?.copyWith(color: Palette.body)),
-          const SizedBox(height: Space.md),
-          dash.when(
-            skipLoadingOnReload: true,
-            loading: () => const _StatsSkeleton(),
-            error: (e, _) => SizedBox(height: 240, child: ErrorState(error: e, onRetry: () => ref.invalidate(dashboardProvider))),
-            data: (d) => _Stats(d),
-          ),
-          const SizedBox(height: Space.md),
-          Row(children: [
-            if (me.canCollect) Expanded(child: FilledButton.icon(onPressed: () => goTo(tabIndexOf(true, S.tabStudents)), icon: const Icon(Icons.payments_outlined), label: const Text(S.pay))),
-            if (me.canCollect && me.canEnrol) const SizedBox(width: Space.md),
-            if (me.canEnrol) Expanded(child: OutlinedButton.icon(onPressed: () => context.push('/students/new'), icon: const Icon(Icons.person_add_alt_outlined), label: const Text(S.newStudent))),
+          Wrap(spacing: Space.sm, runSpacing: Space.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text(me.schoolName, style: t.bodyMedium?.copyWith(color: Palette.body)),
+            if (me.yearLabel != null) StatusBadge(me.yearLabel!, tone: Tone.info, icon: Icons.event_outlined),
           ]),
-          SectionHeader(S.toHandle, action: S.seeAll, onAction: () => goTo(tabIndexOf(true, S.tabArrears))),
-          arrears.when(
-            skipLoadingOnReload: true,
-            loading: () => const Column(children: [SkeletonBox(height: 64, radius: Radii.md), SizedBox(height: Space.sm), SkeletonBox(height: 64, radius: Radii.md)]),
-            error: (e, _) => SizedBox(height: 160, child: ErrorState(error: e, onRetry: () => ref.invalidate(arrearsProvider))),
-            data: (rows) => rows.isEmpty
-                ? const SizedBox(height: 140, child: EmptyState(icon: Icons.check_circle_outline, message: S.noArrears))
-                : Column(children: [
-                    for (final f in rows.take(3)) ...[
-                      RowCard(
-                        leading: Avatar(f.name),
-                        title: f.name,
-                        subtitle: '${S.children(f.children.length)} · ${S.lateDays(f.oldestLateDays)}',
-                        trailing: Text(formatFcfa(f.total), style: t.titleSmall?.copyWith(color: Palette.danger)),
-                        onTap: () => goTo(tabIndexOf(true, S.tabArrears)),
-                      ),
-                      const SizedBox(height: Space.sm),
-                    ],
-                  ]),
-          ),
+          const SizedBox(height: Space.md),
+          if (guiding) ...[FirstStepsCard(setup), const SizedBox(height: Space.md)],
+          if (!noPupilYet) ...[
+            dash.when(
+              skipLoadingOnReload: true,
+              loading: () => const _StatsSkeleton(),
+              error: (e, _) => SizedBox(height: 240, child: ErrorState(error: e, onRetry: () => ref.invalidate(dashboardProvider))),
+              data: (d) => _Stats(d),
+            ),
+            const SizedBox(height: Space.md),
+            Row(children: [
+              if (me.canCollect) Expanded(child: FilledButton.icon(onPressed: () => goTo(tabIndexOf(true, S.tabStudents)), icon: const Icon(Icons.payments_outlined), label: const Text(S.pay))),
+              if (me.canCollect && me.canEnrol) const SizedBox(width: Space.md),
+              if (me.canEnrol) Expanded(child: OutlinedButton.icon(onPressed: () => context.push('/students/new'), icon: const Icon(Icons.person_add_alt_outlined), label: const Text(S.newStudent))),
+            ]),
+            SectionHeader(S.toHandle, action: S.seeAll, onAction: () => goTo(tabIndexOf(true, S.tabArrears))),
+            arrears.when(
+              skipLoadingOnReload: true,
+              loading: () => const Column(children: [SkeletonBox(height: 64, radius: Radii.md), SizedBox(height: Space.sm), SkeletonBox(height: 64, radius: Radii.md)]),
+              error: (e, _) => SizedBox(height: 160, child: ErrorState(error: e, onRetry: () => ref.invalidate(arrearsProvider))),
+              data: (rows) => rows.isEmpty
+                  ? const SizedBox(height: 140, child: EmptyState(icon: Icons.check_circle_outline, message: S.noArrears))
+                  : Column(children: [
+                      for (final f in rows.take(3)) ...[
+                        RowCard(
+                          leading: Avatar(f.name),
+                          title: f.name,
+                          subtitle: '${S.children(f.children.length)} · ${S.lateDays(f.oldestLateDays)}',
+                          trailing: Text(formatFcfa(f.total), style: t.titleSmall?.copyWith(color: Palette.danger)),
+                          onTap: () => goTo(tabIndexOf(true, S.tabArrears)),
+                        ),
+                        const SizedBox(height: Space.sm),
+                      ],
+                    ]),
+            ),
+          ],
         ]),
       ),
     );

@@ -135,6 +135,7 @@ abstract class SchoolRepo {
   Future<void> adminBlock(int schoolId, String reason);
   Future<void> adminUnblock(int schoolId);
   Future<void> adminCreateSchool(NewSchool school);
+  Future<SetupStatus> setupStatus();
   Future<void> restoreSession(int slotId, DateTime date);
   Future<List<CancelledSession>> upcomingCancellations();
   Future<String> headcountCsv(int yearId);
@@ -542,6 +543,9 @@ class HttpRepo implements SchoolRepo {
 
   @override
   Future<void> adminUnblock(int schoolId) => _send<Object?>('POST', '/v1/platform/schools/$schoolId/unblock');
+
+  @override
+  Future<SetupStatus> setupStatus() async => SetupStatus.fromJson(await _get<Map<String, dynamic>>('/v1/setup-status'));
 
   @override
   Future<void> adminCreateSchool(NewSchool s) => _send<Object?>('POST', '/v1/platform/schools', body: {

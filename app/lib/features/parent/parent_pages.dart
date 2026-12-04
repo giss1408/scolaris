@@ -13,6 +13,7 @@ import '../../core/session.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../help/help_page.dart';
 import 'report_sheet.dart';
 
 /// The parent space: her children (in any school that has her number), balance, report cards, receipts, absences. Read-only.
@@ -47,7 +48,7 @@ class ChildrenPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final kids = ref.watch(childrenProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text(S.myChildren)),
+      appBar: AppBar(title: const Text(S.myChildren), actions: const [HelpButton()]),
       body: AsyncView<List<ChildRow>>(
         value: kids,
         onRetry: () => ref.invalidate(childrenProvider),

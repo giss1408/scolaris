@@ -11,6 +11,7 @@ import '../../core/sensitive.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../help/help_page.dart';
 import '../attendance/course_roll_page.dart';
 import 'cancel_sheet.dart';
 import 'week_overview.dart';
@@ -252,7 +253,7 @@ class MyWeekPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final week = ref.watch(myWeekProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text(S.myTimetable)),
+      appBar: AppBar(title: const Text(S.myTimetable), actions: const [HelpButton()]),
       body: AsyncView<Week>(
         value: week,
         onRetry: () => ref.invalidate(myWeekProvider),

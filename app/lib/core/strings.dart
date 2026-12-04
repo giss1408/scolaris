@@ -301,6 +301,23 @@ abstract final class S {
 
   // Scolaris team (platform admin)
   static const imTeam = 'Équipe Scolaris';
+  static const help = 'Aide';
+  static const whatDoYouWant = 'Que voulez-vous faire ?';
+  static const takeMeThere = "M'y emmener";
+  static const writeToTeam = "Écrire à l'équipe Scolaris sur WhatsApp";
+  static const askTheSchool = "Une autre question ? demandez à l'école de votre enfant.";
+  static const firstSteps = 'Premiers pas';
+  static const doThisNow = 'À faire maintenant :';
+  static const stepClasses = 'Créer vos classes';
+  static const stepFees = 'Fixer les frais';
+  static const stepStudents = 'Inscrire les élèves';
+  static const stepTeam = 'Ajouter votre équipe';
+  static const stepSubjects = 'Ajouter les matières';
+  static const stepWhatsapp = "Numéro WhatsApp de l'école";
+  static const optionalWord = '(plus tard si vous voulez)';
+  static const doneWord = 'Fait';
+  static const toDoWord = 'À faire';
+  static String stepCount(int done, int total) => '$done sur $total';
   static const newSchool = 'Nouvelle école';
   static const createSchool = "Créer l'école";
   static const codesToSend = 'Codes à envoyer';

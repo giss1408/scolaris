@@ -9,6 +9,9 @@ abstract final class Config {
   static const authApp = 'staff';
   static const version = '0.1.0';
 
+  /// The Scolaris team's WhatsApp number (`--dart-define=SUPPORT_WHATSAPP=+225...`): empty, the help shows no button to write to the team.
+  static const supportWhatsapp = String.fromEnvironment('SUPPORT_WHATSAPP');
+
   /// Keep the default equal to the build number of `version:` in pubspec.yaml. A release built with `--build-number=N` also passes
   /// `--dart-define=APP_BUILD=N`.
   static const buildNumber = int.fromEnvironment('APP_BUILD', defaultValue: 1);

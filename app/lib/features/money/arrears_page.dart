@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../help/help_page.dart';
 import '../../core/remote_config.dart';
 
 /// Late payments, one row per FAMILY (siblings together), most owed first.
@@ -19,11 +20,15 @@ class ArrearsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rows = ref.watch(arrearsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text(S.tabArrears), actions: [
+      appBar: AppBar(title: const Text(S.tabArrears), actions: const [HelpButton()]),
+      body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // below the bar: beside "Aide" it did not fit a small screen with large text
         if (RemoteConfigScope.of(context).isEnabled('reminders'))
-          TextButton.icon(onPressed: () => context.push('/reminders'), icon: const Icon(Icons.notifications_active_outlined), label: const Text(S.reminders)),
-      ]),
-      body: AsyncView<List<ArrearsFamily>>(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Space.md, Space.sm, Space.md, 0),
+            child: OutlinedButton.icon(onPressed: () => context.push('/reminders'), icon: const Icon(Icons.notifications_active_outlined), label: const Text(S.reminders)),
+          ),
+        Expanded(child: AsyncView<List<ArrearsFamily>>(
         value: rows,
         onRetry: () => ref.invalidate(arrearsProvider),
         isEmpty: (r) => r.isEmpty,
@@ -46,7 +51,8 @@ class ArrearsPage extends ConsumerWidget {
             ),
           );
         },
-      ),
+        )),
+      ]),
     );
   }
 }

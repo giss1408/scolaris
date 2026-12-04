@@ -10,6 +10,8 @@ import 'features/admin/admin_pages.dart';
 import 'features/admin/onboarding_pages.dart';
 import 'features/auth/login_page.dart';
 import 'features/billing/billing_page.dart';
+import 'features/help/help_page.dart';
+import 'core/providers.dart';
 import 'features/messages/messages_page.dart';
 import 'features/grades/class_page.dart';
 import 'features/grades/grade_entry_page.dart';
@@ -48,7 +50,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   // In a browser a page opened on top of another must show its own address: a reload returns to it, and the browser's back button
   // closes it instead of leaving the site. (Phones have no address bar.)
   GoRouter.optionURLReflectsImperativeAPIs = true;
-  return GoRouter(
+  final router = GoRouter(
     refreshListenable: listenable,
     initialLocation: '/',
     onException: (context, state, router) => router.go('/'),
@@ -67,7 +69,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       bool under(String p) => loc == p || loc.startsWith('$p/');
       if (s.admin) return under('/admin') ? null : '/admin';
-      if (s.parent) return under('/parent') ? null : '/parent';
+      if (s.parent) return under('/parent') || loc == '/help' ? null : '/parent';
       if (under('/parent') || under('/admin')) return '/';
       return (atLogin || loc == '/splash') ? '/' : null;
     },
@@ -94,6 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/grades/evaluation/:id', builder: (_, s) => GradeEntryPage(evaluationId: int.parse(s.pathParameters['id']!))),
       GoRoute(path: '/grades/report/:id', builder: (_, s) => ReportCardPage(enrollmentId: int.parse(s.pathParameters['id']!), period: int.tryParse(s.uri.queryParameters['period'] ?? '') ?? 1)),
+      GoRoute(path: '/help', builder: (_, __) => const _Help()),
       GoRoute(path: '/admin', builder: (_, __) => const AdminHome()),
       GoRoute(path: '/admin/payment', builder: (_, __) => const PaymentInfoPage()),
       GoRoute(path: '/admin/new-school', builder: (context, __) => NewSchoolPage(onCodes: () => context.pushReplacement('/admin/codes'))),
@@ -112,4 +115,33 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/team', builder: (_, __) => const TeamPage()),
     ],
   );
+  // Back on the home screen, by any road (the app's arrow, the phone's or the browser's back button): the "Premiers pas" card reads again.
+  var wasHome = true;
+  router.routerDelegate.addListener(() {
+    final home = router.routerDelegate.currentConfiguration.last.matchedLocation == '/';
+    if (home && !wasHome) ref.invalidate(setupStatusProvider);
+    wasHome = home;
+  });
+  return router;
 });
+
+/// The help of whoever is signed in. A tab is shown by the home screen behind; a screen of its own replaces the help.
+class _Help extends ConsumerWidget {
+  const _Help();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(sessionProvider);
+    return HelpPage(
+      role: s.parent ? 'parent' : (s.me?.role ?? ''),
+      onGo: (item) {
+        if (item.route != null) {
+          context.pushReplacement(item.route!);
+          return;
+        }
+        ref.read(shellTabRequestProvider.notifier).state = item.tab;
+        context.pop();
+      },
+    );
+  }
+}

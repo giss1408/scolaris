@@ -5,7 +5,7 @@ import hashlib
 
 from fastapi import APIRouter, Depends, Request, Response
 from regisse_kit.phone import InvalidPhone, normalize_ci_phone
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, exists, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +14,7 @@ from app.db import get_session
 from app.deps import Me, current_me
 from app.errors import BadRequest, Conflict, NotFound
 from app.levels import FEE_KINDS, LEVELS, PAYMENT_METHODS
-from app.models import AcademicYear, AuditLog, Classroom, FeeInstallment, FreeDay, School, StaffMember, TimetableSlot
+from app.models import AcademicYear, AuditLog, Classroom, Enrollment, FeeInstallment, FreeDay, School, StaffMember, Subject, TimetableSlot
 from app.schemas import ClassroomIn, DaysOffIn, FeeScheduleIn, FreeDayIn, SchoolColorIn, StaffIn, YearIn
 from app.services import academics, auth_client, colors, images, school_calendar
 
@@ -167,6 +167,27 @@ def logo_response(request: Request, school: School) -> Response:
 
 def _year(y: AcademicYear) -> dict:
     return {"id": y.id, "label": y.label, "starts_on": y.starts_on.isoformat(), "ends_on": y.ends_on.isoformat(), "is_current": y.is_current}
+
+
+@router.get("/setup-status")
+async def setup_status(m: Me = Depends(current_me), db: AsyncSession = Depends(get_session)) -> dict:
+    """What the school has already set up for its current year (the director's "Premiers pas" card)."""
+    m.require_role("director")
+    school = await db.get(School, m.school_id)
+    year = await db.scalar(select(AcademicYear.id).where(AcademicYear.school_id == m.school_id, AcademicYear.is_current))
+
+    async def any_row(*where) -> bool:
+        return bool(await db.scalar(select(exists().where(*where))))
+
+    levels = select(Classroom.level).where(Classroom.school_id == m.school_id, Classroom.year_id == year)
+    return {
+        "classes": await any_row(Classroom.school_id == m.school_id, Classroom.year_id == year),
+        "fees": await any_row(FeeInstallment.school_id == m.school_id, FeeInstallment.year_id == year, FeeInstallment.level.in_(levels)),
+        "students": await any_row(Enrollment.school_id == m.school_id, Enrollment.year_id == year, Enrollment.status == "active"),
+        "team": await any_row(StaffMember.school_id == m.school_id, StaffMember.active, StaffMember.role != "director"),
+        "subjects": await any_row(Subject.school_id == m.school_id),
+        "whatsapp": school.whatsapp_phone is not None,
+    }
 
 
 @router.get("/years")

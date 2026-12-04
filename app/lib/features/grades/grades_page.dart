@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../help/help_page.dart';
 
 /// Notes tab: pick a class, then work on its evaluations, results and roll call.
 class GradesPage extends ConsumerWidget {
@@ -19,6 +20,7 @@ class GradesPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text(S.gradesTitle),
         actions: [
+          const HelpButton(),
           if (ref.watch(meProvider).role == 'director' || ref.watch(meProvider).role == 'secretary')
             IconButton(tooltip: S.cancelledCourses, icon: const Icon(Icons.event_busy_outlined), onPressed: () => context.push('/cancellations')),
         ],

@@ -12,6 +12,10 @@ final meProvider = Provider<Me>((ref) => ref.watch(sessionProvider).me!);
 int _year(Ref ref) => ref.watch(meProvider).yearId ?? 0;
 
 final dashboardProvider = FutureProvider.autoDispose<Dashboard>((ref) => ref.watch(repoProvider).dashboard(_year(ref)));
+final setupStatusProvider = FutureProvider.autoDispose<SetupStatus>((ref) => ref.watch(repoProvider).setupStatus());
+
+/// A tab the help page asks the home screen to show.
+final shellTabRequestProvider = StateProvider<String?>((_) => null);
 final arrearsProvider = FutureProvider.autoDispose<List<ArrearsFamily>>((ref) => ref.watch(repoProvider).arrears(_year(ref)));
 final accountProvider = FutureProvider.autoDispose.family<EnrollmentAccount, int>((ref, enrollmentId) => ref.watch(repoProvider).account(enrollmentId));
 final studentProvider = FutureProvider.autoDispose.family<StudentDetail, ({int id, int enrollmentId, String classroom})>(
