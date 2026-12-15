@@ -16,6 +16,11 @@ dependencies:
   go_router: 14.2.7
   dio: 5.7.0
   flutter_secure_storage: 9.2.2
+  regisse_auth:
+    git:
+      url: https://github.com/giss1408/regisse-platform.git
+      path: kit_dart/regisse_auth
+      ref: 0071cb5b6e648d09a6cad0b94f09aeede5c62136
   url_launcher: 6.3.0
   web: 1.1.1 # browser storage and locks (token_store_web.dart)
   image_picker: 1.1.2

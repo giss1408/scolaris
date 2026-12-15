@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:regisse_auth/regisse_auth.dart' show AuthClient, AuthTokens, UnusableAnswer;
 
 import 'config.dart';
 import 'errors.dart';
@@ -11,45 +12,74 @@ import 'token_store_factory.dart';
 
 export 'token_store.dart';
 
-/// The platform auth service: the one place people sign in (phone + password). Throws raw DioExceptions, callers map them.
+/// The platform auth service: the one place people sign in (phone + password). The calls and their bodies come from the shared
+/// `regisse_auth` package; this class lends it Dio. Throws raw DioExceptions, callers map them.
 class AuthService {
-  AuthService(this._dio);
+  AuthService(this._dio) {
+    _service = AuthClient(_post, product: Config.product, app: Config.authApp);
+  }
   final Dio _dio;
+  late final AuthClient _service;
 
-  static String digits(String phone) => phone.replaceAll(RegExp(r'[\s.\-]'), '');
+  /// Spaces, dots and hyphens go: the way this app has always sent a number.
+  static String digits(String phone) =>
+      phone.replaceAll(RegExp(r'[\s.\-]'), '');
 
-  Future<Map<String, dynamic>> login(String phone, String password, {String app = Config.authApp, String? totp}) async {
-    final r = await _dio.post<Map<String, dynamic>>('/v1/login', data: {'phone': digits(phone), 'password': password, 'product': Config.product, 'app': app, if (totp != null && totp.isNotEmpty) 'totp': totp});
-    return r.data!;
+  Future<Map<String, Object?>> _post(String path, Map<String, Object?> body,
+      {String? bearer, bool signedIn = false}) async {
+    final r = await _dio.post<Map<String, dynamic>>(
+      path,
+      data: body,
+      options: bearer == null
+          ? null
+          : Options(headers: {'Authorization': 'Bearer $bearer'}),
+    );
+    return Map<String, Object?>.from(r.data ?? const {});
   }
 
-  Future<Map<String, dynamic>> refresh(String refreshToken) async {
-    final r = await _dio.post<Map<String, dynamic>>('/v1/refresh', data: {'refresh_token': refreshToken});
-    return r.data!;
+  /// An answer without both tokens is, as before, a failed request for the caller to map.
+  Future<Map<String, dynamic>> _tokens(Future<AuthTokens> call) async {
+    try {
+      return Map<String, dynamic>.from((await call).raw);
+    } on UnusableAnswer {
+      throw DioException(
+          requestOptions: RequestOptions(path: '/v1'),
+          error: 'unusable answer');
+    }
   }
 
-  Future<void> activate(String phone, String code, String? password) async {
-    await _dio.post<Object?>('/v1/activate', data: {'phone': digits(phone), 'code': code.trim(), if (password != null) 'password': password});
-  }
+  /// [app] is another app of the product (the admin one, for the team); [totp] its authenticator code.
+  Future<Map<String, dynamic>> login(String phone, String password,
+          {String app = Config.authApp, String? totp}) =>
+      _tokens(AuthClient(_post, product: Config.product, app: app).login(
+          phone: digits(phone),
+          password: password,
+          totp: totp != null && totp.isNotEmpty ? totp : null));
+
+  Future<Map<String, dynamic>> refresh(String refreshToken) =>
+      _tokens(_service.refresh(refreshToken));
+
+  Future<void> activate(String phone, String code, String? password) =>
+      _service.activate(phone: digits(phone), code: code, password: password);
 
   /// A parent creates her own pending account (the team then sends the WhatsApp code).
-  Future<void> register(String phone, String password, String name) async {
-    await _dio.post<Object?>('/v1/register', data: {'phone': digits(phone), 'password': password, 'display_name': name.trim(), 'product': Config.product, 'consent': true});
-  }
+  Future<void> register(String phone, String password, String name) =>
+      _service.register(phone: digits(phone), password: password, name: name);
 
-  Future<void> logout(String refreshToken, String access) async {
-    await _dio.post<Object?>('/v1/logout', data: {'refresh_token': refreshToken}, options: Options(headers: {'Authorization': 'Bearer $access'}));
-  }
+  Future<void> logout(String refreshToken, String access) =>
+      _service.logout(refreshToken, access: access);
 
   /// Password re-proved: a fresh token (`amr` says so) for sensitive money actions.
   Future<String> stepUp(String access, String password, {String? totp}) async {
-    final r = await _dio.post<Map<String, dynamic>>('/v1/step-up', data: {'password': password, if (totp != null && totp.isNotEmpty) 'totp': totp}, options: Options(headers: {'Authorization': 'Bearer $access'}));
-    return r.data!['access_token'] as String;
+    final answer = await _service.stepUp(
+        access: access,
+        password: password,
+        totp: totp != null && totp.isNotEmpty ? totp : null);
+    return answer['access_token'] as String;
   }
 
-  Future<void> changePassword(String access, String current, String next) async {
-    await _dio.post<Object?>('/v1/password/change', data: {'current_password': current, 'new_password': next}, options: Options(headers: {'Authorization': 'Bearer $access'}));
-  }
+  Future<void> changePassword(String access, String current, String next) =>
+      _service.changePassword(access: access, current: current, next: next);
 }
 
 enum SessionStatus { loading, signedOut, signedIn }
