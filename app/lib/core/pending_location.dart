@@ -9,7 +9,7 @@ String homeOf(SessionState s) => s.admin ? '/admin' : (s.parent ? '/parent' : '/
 bool allowedFor(SessionState s, String location) {
   if (s.status != SessionStatus.signedIn) return false;
   final path = Uri.parse(location).path;
-  if (path == '/' || path == '/splash' || path == '/login') return false;
+  if (path == '/' || path == '/splash' || path == '/login' || path == '/register') return false;
   bool under(String p) => path == p || path.startsWith('$p/');
   if (s.admin) return under('/admin');
   if (s.parent) return under('/parent');

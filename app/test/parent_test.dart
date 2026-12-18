@@ -48,6 +48,21 @@ void main() {
     expect(session.calls.last, 'activate parent=true');
   });
 
+  testWidgets('the sign-up page opens on the parent form, ready to create the account', (t) async {
+    phone(t, h: 2400);
+    final session = FakeSession(null);
+    await t.pumpWidget(harness(const LoginPage(registerParent: true), me: null, session: session));
+    await t.pumpAndSettle();
+    expect(find.text('Votre nom'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(3));
+    await t.enterText(find.byType(TextFormField).at(0), 'Traoré Moussa');
+    await t.enterText(find.byType(TextFormField).at(1), '05 05 05 05 05');
+    await t.enterText(find.byType(TextFormField).at(2), 'MonMotDePasse2026');
+    await t.tap(find.text('Créer mon compte').last);
+    await t.pumpAndSettle();
+    expect(session.calls, ['register Traoré Moussa']);
+  });
+
   testWidgets('children of two schools with balance and lateness shown in text', (t) async {
     phone(t);
     await t.pumpWidget(harness(const ChildrenPage(), me: null));

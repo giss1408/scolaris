@@ -10,7 +10,10 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.registerParent = false});
+
+  /// Opens on the parent space with "Créer mon compte" already chosen (the /register address).
+  final bool registerParent;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -31,6 +34,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _busy = false;
   String? _error;
   String? _info;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.registerParent) {
+      _parent = true;
+      _register = true;
+    }
+  }
 
   @override
   void dispose() {
