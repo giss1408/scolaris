@@ -17,6 +17,7 @@ class BootSession extends SessionController {
   @override
   SessionState build() => const SessionState(SessionStatus.loading);
   void finish() => state = SessionState(SessionStatus.signedIn, me: meWith('director'));
+  void leave() => state = const SessionState(SessionStatus.signedOut);
 }
 
 /// A Dio whose requests fail as they do without a network.
@@ -48,6 +49,7 @@ void main() {
     expect(allowedFor(team, '/admin/schools/3'), isTrue);
     for (final s in [parent, team, staff]) {
       expect(allowedFor(s, '/login'), isFalse);
+      expect(allowedFor(s, '/register'), isFalse);
     }
     expect(allowedFor(const SessionState(SessionStatus.signedOut), '/students/5'), isFalse);
   });
@@ -74,6 +76,24 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(ShellPage), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
+  });
+
+  testWidgets('the sign-up address shows the sign-up form at once and keeps it for a signed-out visitor', (tester) async {
+    tester.binding.platformDispatcher.defaultRouteNameTestValue = '/register';
+    addTearDown(tester.binding.platformDispatcher.clearDefaultRouteNameTestValue);
+    final session = BootSession();
+    await tester.pumpWidget(ProviderScope(overrides: [sessionProvider.overrideWith(() => session), repoProvider.overrideWithValue(FakeRepo())], child: const ScolarisApp()));
+    await tester.pump();
+    expect(find.text('Votre nom'), findsOneWidget); // while the saved sign-in is still being checked
+    session.leave();
+    await tester.pumpAndSettle();
+    expect(find.text('Votre nom'), findsOneWidget);
+  });
+
+  testWidgets('someone already signed in who opens the sign-up address goes home', (tester) async {
+    await bootAt(tester, '/register');
+    expect(find.byType(ShellPage), findsOneWidget);
+    expect(find.text('Votre nom'), findsNothing);
   });
 
   testWidgets('an unknown address goes home', (tester) async {

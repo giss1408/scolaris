@@ -58,12 +58,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (_hasBadId(state.uri.path)) return '/';
       final status = ref.read(sessionProvider).status;
       final atLogin = state.matchedLocation == '/login';
+      final atRegister = state.matchedLocation == '/register';
       if (status == SessionStatus.loading) {
+        // The sign-up form needs no session: show it at once instead of the splash screen (which would end on /login).
+        if (atRegister) return null;
         if (state.matchedLocation == '/splash') return null;
         ref.read(pendingLocationProvider).remember(state.uri.toString());
         return '/splash';
       }
-      if (status == SessionStatus.signedOut) return atLogin ? null : '/login';
+      if (status == SessionStatus.signedOut) return (atLogin || atRegister) ? null : '/login';
       // signed in: parents have their own space, staff theirs
       final s = ref.read(sessionProvider);
       final loc = state.matchedLocation;
@@ -71,11 +74,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (s.admin) return under('/admin') ? null : '/admin';
       if (s.parent) return under('/parent') || loc == '/help' ? null : '/parent';
       if (under('/parent') || under('/admin')) return '/';
-      return (atLogin || loc == '/splash') ? '/' : null;
+      return (atLogin || atRegister || loc == '/splash') ? '/' : null;
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, __) => const Scaffold(body: Center(child: ScolarisLogo(size: 96)))),
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
+      GoRoute(path: '/register', builder: (_, __) => const LoginPage(registerParent: true)),
       GoRoute(path: '/', builder: (_, __) => const ShellPage()),
       GoRoute(path: '/students/new', builder: (_, __) => const StudentFormPage()),
       GoRoute(
